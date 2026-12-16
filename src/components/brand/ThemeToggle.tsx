@@ -10,7 +10,11 @@ export function ThemeToggle() {
   useEffect(() => setTheme(readTheme()), []);
 
   return (
-    <div role="radiogroup" aria-label="Colour theme" className="flex rounded-lg border border-border p-0.5">
+    <div
+      role="radiogroup"
+      aria-label="Colour theme"
+      className="flex rounded-lg border border-border p-0.5"
+    >
       {THEMES.map((t) => {
         const Icon = ICONS[t];
         const active = theme === t;
@@ -26,7 +30,9 @@ export function ThemeToggle() {
               applyTheme(t);
             }}
             className={`tap focus-ring flex items-center justify-center rounded-md transition-colors ${
-              active ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
+              active
+                ? "bg-secondary text-foreground"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <Icon className="size-4" aria-hidden />

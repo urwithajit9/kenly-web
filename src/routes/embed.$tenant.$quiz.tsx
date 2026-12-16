@@ -7,4 +7,6 @@ export const Route = createFileRoute("/embed/$tenant/$quiz")({
   component: Page,
 });
 
-function Page() { return <EmbedFrame {...Route.useParams()} />; }
+function Page() {
+  return <EmbedFrame {...Route.useParams()} />;
+}

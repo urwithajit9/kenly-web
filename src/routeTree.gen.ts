@@ -13,15 +13,14 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as DirectoryRouteImport } from './routes/directory'
 import { Route as DocsRouteImport } from './routes/docs'
-import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAnalyticsRouteImport } from './routes/app.analytics'
-import { Route as AppBillingRouteImport } from './routes/app.billing'
 import { Route as AppLeadsRouteImport } from './routes/app.leads'
 import { Route as AppQuestionsRouteImport } from './routes/app.questions'
 import { Route as AppQuizRouteImport } from './routes/app.quiz'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
+import { Route as AppUsageRouteImport } from './routes/app.usage'
 import { Route as BadgeManageRouteImport } from './routes/badge.manage'
 import { Route as DirectoryIndexRouteImport } from './routes/directory.index'
 import { Route as PrivacyIndexRouteImport } from './routes/privacy.index'
@@ -51,11 +50,6 @@ const DocsRoute = DocsRouteImport.update({
   path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PricingRoute = PricingRouteImport.update({
-  id: '/pricing',
-  path: '/pricing',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -69,11 +63,6 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAnalyticsRoute = AppAnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppBillingRoute = AppBillingRouteImport.update({
-  id: '/billing',
-  path: '/billing',
   getParentRoute: () => AppRoute,
 } as any)
 const AppLeadsRoute = AppLeadsRouteImport.update({
@@ -94,6 +83,11 @@ const AppQuizRoute = AppQuizRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUsageRoute = AppUsageRouteImport.update({
+  id: '/usage',
+  path: '/usage',
   getParentRoute: () => AppRoute,
 } as any)
 const BadgeManageRoute = BadgeManageRouteImport.update({
@@ -142,14 +136,13 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
   '/directory': typeof DirectoryRouteWithChildren
   '/docs': typeof DocsRoute
-  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRouteWithChildren
   '/app/analytics': typeof AppAnalyticsRoute
-  '/app/billing': typeof AppBillingRoute
   '/app/leads': typeof AppLeadsRoute
   '/app/questions': typeof AppQuestionsRoute
   '/app/quiz': typeof AppQuizRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/usage': typeof AppUsageRoute
   '/badge/manage': typeof BadgeManageRoute
   '/privacy/confirm': typeof PrivacyConfirmRoute
   '/verify/$code': typeof VerifyCodeRoute
@@ -163,13 +156,12 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/docs': typeof DocsRoute
-  '/pricing': typeof PricingRoute
   '/app/analytics': typeof AppAnalyticsRoute
-  '/app/billing': typeof AppBillingRoute
   '/app/leads': typeof AppLeadsRoute
   '/app/questions': typeof AppQuestionsRoute
   '/app/quiz': typeof AppQuizRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/usage': typeof AppUsageRoute
   '/badge/manage': typeof BadgeManageRoute
   '/privacy/confirm': typeof PrivacyConfirmRoute
   '/verify/$code': typeof VerifyCodeRoute
@@ -186,14 +178,13 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/directory': typeof DirectoryRouteWithChildren
   '/docs': typeof DocsRoute
-  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRouteWithChildren
   '/app/analytics': typeof AppAnalyticsRoute
-  '/app/billing': typeof AppBillingRoute
   '/app/leads': typeof AppLeadsRoute
   '/app/questions': typeof AppQuestionsRoute
   '/app/quiz': typeof AppQuizRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/usage': typeof AppUsageRoute
   '/badge/manage': typeof BadgeManageRoute
   '/privacy/confirm': typeof PrivacyConfirmRoute
   '/verify/$code': typeof VerifyCodeRoute
@@ -211,14 +202,13 @@ export interface FileRouteTypes {
     | '/app'
     | '/directory'
     | '/docs'
-    | '/pricing'
     | '/privacy'
     | '/app/analytics'
-    | '/app/billing'
     | '/app/leads'
     | '/app/questions'
     | '/app/quiz'
     | '/app/settings'
+    | '/app/usage'
     | '/badge/manage'
     | '/privacy/confirm'
     | '/verify/$code'
@@ -232,13 +222,12 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/docs'
-    | '/pricing'
     | '/app/analytics'
-    | '/app/billing'
     | '/app/leads'
     | '/app/questions'
     | '/app/quiz'
     | '/app/settings'
+    | '/app/usage'
     | '/badge/manage'
     | '/privacy/confirm'
     | '/verify/$code'
@@ -254,14 +243,13 @@ export interface FileRouteTypes {
     | '/app'
     | '/directory'
     | '/docs'
-    | '/pricing'
     | '/privacy'
     | '/app/analytics'
-    | '/app/billing'
     | '/app/leads'
     | '/app/questions'
     | '/app/quiz'
     | '/app/settings'
+    | '/app/usage'
     | '/badge/manage'
     | '/privacy/confirm'
     | '/verify/$code'
@@ -278,7 +266,6 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   DirectoryRoute: typeof DirectoryRouteWithChildren
   DocsRoute: typeof DocsRoute
-  PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRouteWithChildren
   BadgeManageRoute: typeof BadgeManageRoute
   VerifyCodeRoute: typeof VerifyCodeRoute
@@ -316,13 +303,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pricing': {
-      id: '/pricing'
-      path: '/pricing'
-      fullPath: '/pricing'
-      preLoaderRoute: typeof PricingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -342,13 +322,6 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/app/analytics'
       preLoaderRoute: typeof AppAnalyticsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/billing': {
-      id: '/app/billing'
-      path: '/billing'
-      fullPath: '/app/billing'
-      preLoaderRoute: typeof AppBillingRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/leads': {
@@ -377,6 +350,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/app/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/usage': {
+      id: '/app/usage'
+      path: '/usage'
+      fullPath: '/app/usage'
+      preLoaderRoute: typeof AppUsageRouteImport
       parentRoute: typeof AppRoute
     }
     '/badge/manage': {
@@ -440,21 +420,21 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAnalyticsRoute: typeof AppAnalyticsRoute
-  AppBillingRoute: typeof AppBillingRoute
   AppLeadsRoute: typeof AppLeadsRoute
   AppQuestionsRoute: typeof AppQuestionsRoute
   AppQuizRoute: typeof AppQuizRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppUsageRoute: typeof AppUsageRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAnalyticsRoute: AppAnalyticsRoute,
-  AppBillingRoute: AppBillingRoute,
   AppLeadsRoute: AppLeadsRoute,
   AppQuestionsRoute: AppQuestionsRoute,
   AppQuizRoute: AppQuizRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppUsageRoute: AppUsageRoute,
   AppIndexRoute: AppIndexRoute,
 }
 
@@ -492,7 +472,6 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   DirectoryRoute: DirectoryRouteWithChildren,
   DocsRoute: DocsRoute,
-  PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRouteWithChildren,
   BadgeManageRoute: BadgeManageRoute,
   VerifyCodeRoute: VerifyCodeRoute,
