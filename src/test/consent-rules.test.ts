@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONSENT_VERSION, DEFAULT_CONSENT, canCaptureLead, isConsentCurrent } from "@/lib/consent-rules";
+import { DEFAULT_CONSENT, canCaptureLead, isConsentCurrent } from "@/lib/consent-rules";
 
 describe("Consent rules", () => {
   it("leaves consent unticked by default", () => expect(DEFAULT_CONSENT).toBe(false));
@@ -8,7 +8,7 @@ describe("Consent rules", () => {
     expect(canCaptureLead(true)).toBe(true);
   });
   it("treats older consent versions as outdated", () => {
-    expect(isConsentCurrent("v1.1")).toBe(false);
-    expect(isConsentCurrent(CONSENT_VERSION)).toBe(true);
+    expect(isConsentCurrent("2026-11-01", "2026-12-17")).toBe(false);
+    expect(isConsentCurrent("2026-12-17", "2026-12-17")).toBe(true);
   });
 });

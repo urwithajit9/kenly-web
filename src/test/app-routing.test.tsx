@@ -15,7 +15,23 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it.each(["/pricing", "/docs", "/directory", "/directory/acme/env-mastery", "/q/acme/env-mastery", "/embed/acme/env-mastery", "/verify/demo-valid", "/badge/manage", "/privacy/confirm", "/app", "/app/quiz", "/app/questions", "/app/leads", "/app/analytics", "/app/settings", "/app/billing"])("matches the requested page %s", (path) => {
+  it.each([
+    "/docs",
+    "/directory",
+    "/directory/acme/env-mastery",
+    "/q/acme/env-mastery",
+    "/embed/acme/env-mastery",
+    "/verify/dp_abcdefghijklmnopqrstuvwxyz",
+    "/badge/manage",
+    "/privacy/confirm",
+    "/app",
+    "/app/quiz",
+    "/app/questions",
+    "/app/leads",
+    "/app/analytics",
+    "/app/settings",
+    "/app/usage",
+  ])("matches the requested page %s", (path) => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     const matches = router.matchRoutes(path);
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
