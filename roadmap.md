@@ -1,15 +1,13 @@
-# DevProof pages
+# DevProof web: status
 
-- [x] Public navigation, Pricing (no invented prices) and EmbedGuide.
-- [x] Directory list/detail and four verification states with explicit demo data.
-- [x] Hosted quiz and embed frame share the external widget loader, with failure fallback.
-- [x] Badge management and privacy confirmation screens; live actions locked.
-- [x] Admin demo layout, four-step setup, quiz editor and JSON question import/editing.
-- [x] Demo Leads with filtering/CSV, lazy-loaded Analytics, Settings and Billing screens.
-- [x] Page smoke tests, desktop/390px/320px overflow checks, dark-theme axe checks and scope-rule tests.
-- [x] Privacy preferences page: unticked-by-default consent with version/date, disabled live request actions, working local-data clearing; consent rules unit-tested.
-- [x] Bundle budget check (scripts/check-budgets.mjs, npm run test:budgets) against the 200KB public / 350KB admin gzip targets; Lighthouse CI config for public pages; cross-origin CSP embed fixture scaffold (e2e/embed-csp.html).
+## Done
+- [x] Public pages: home, embed guide, directory and detail (live API, SSR), hosted quiz and embed frame (shared widget loader with fallback), verify page with server-rendered social tags and badge image, badge manage (visibility, delete), privacy preferences and confirmation (export and delete).
+- [x] Admin: sign-in (GitHub or email link), workspace creation and switcher, four-step setup with domain proof, quiz editor with score-band CTAs, question bank with JSON/CSV/Markdown import, leads with CSV export and deletion, analytics, members, API keys, webhooks, consent versions, usage.
+- [x] Demo mode for the admin when Supabase is not configured.
+- [x] Pricing and billing removed: DevProof is free; the Usage page shows the monthly abuse limit.
+- [x] Lovable removed from the toolchain (plain Vite config, no Lovable error hooks).
+- [x] Tests: route matching, rules, consent; Playwright smoke with axe and 390/320 px overflow checks against the local API; bundle budgets.
 
-## Blocked on external dependencies (cannot be built here)
-- [ ] Live integration: needs the supplied generated API client, reachable platform widget and external admin configuration. Includes real sign-in/tenant switching, API directory/verification, publishing/domain proof, badge/privacy actions, CSV/Markdown import, and billing plans/checkout.
-- [ ] Launch certification: needs the live staging flow, the platform widget (also for the CSP fixture to prove anything), performance CI runs and manual screen-reader review.
+## Needs accounts (cannot be done in code)
+- [ ] Supabase project with GitHub and email sign-in, URL and anon key in the deploy environment.
+- [ ] Cloudflare deploy of this Worker on devproof.dev; Lighthouse CI and a manual screen-reader pass on staging.
