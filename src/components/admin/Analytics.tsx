@@ -1,11 +1,166 @@
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { useState } from "react";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeading } from "@/components/layout/PageHeading";
+import { needsReview } from "@/lib/draft-rules";
+import { repo } from "@/lib/repo";
+import { useTenantQuery } from "@/lib/use-repo";
 
-const funnel = [{ name: "Views", count: 1240 }, { name: "Starts", count: 680 }, { name: "Completed", count: 482 }, { name: "Leads", count: 116 }];
+const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
+
 export function Analytics() {
-  return <><PageHeading eyebrow="Workspace / performance" title="Analytics" description="Sample reporting · 1–31 October 2026" />
-    <div className="mb-8 grid grid-cols-2 gap-5 lg:grid-cols-4">{[["Views", "1,240"], ["Completions", "482"], ["Pass rate", "64%"], ["Consented leads", "116"]].map(([label, value]) => <div className="border-b border-border pb-5" key={label}><p className="text-xs text-muted-foreground">{label}</p><p className="mt-3 font-mono text-3xl">{value}</p></div>)}</div>
-    <section aria-label="Quiz conversion funnel" className="border-y border-border py-6"><h2 className="mb-6 text-lg font-semibold">From view to lead</h2><div className="h-72 min-w-0" aria-hidden><ResponsiveContainer width="100%" height="100%"><BarChart data={funnel} margin={{ left: 0, right: 16 }}><XAxis dataKey="name" tick={{ fill: "var(--dp-muted)", fontSize: 12 }} stroke="var(--dp-border)" /><YAxis tick={{ fill: "var(--dp-muted)", fontSize: 12 }} stroke="var(--dp-border)" width={44} /><Tooltip contentStyle={{ background: "var(--dp-surface)", borderColor: "var(--dp-border)", color: "var(--dp-text)" }} cursor={false} /><Bar dataKey="count" fill="var(--dp-accent)" radius={[4, 4, 0, 0]} isAnimationActive={false} /></BarChart></ResponsiveContainer></div><dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{funnel.map(f => <div key={f.name}><dt className="text-xs text-muted-foreground">{f.name}</dt><dd className="font-mono text-sm">{f.count}</dd></div>)}</dl></section>
-    <div className="mt-8 grid min-w-0 gap-8 xl:grid-cols-2"><section className="min-w-0"><h2 className="mb-4 text-lg font-semibold">Question performance</h2><div className="overflow-x-auto" tabIndex={0} aria-label="Question performance table"><table className="w-full min-w-96 text-left text-sm"><thead className="border-b border-border text-xs text-muted-foreground"><tr><th className="py-3">Question</th><th>Correct</th><th>Median</th><th>Status</th></tr></thead><tbody>{[["Secret storage", "82%", "18s", "Healthy"], ["Missing variables", "71%", "24s", "Healthy"], ["Configuration priority", "38%", "46s", "Needs review"]].map(r => <tr className="border-b border-border" key={r[0]}>{r.map((v, i) => <td className="py-4 pr-3" key={i}>{v}</td>)}</tr>)}</tbody></table></div></section><section className="min-w-0"><h2 className="mb-4 text-lg font-semibold">Attribution</h2><dl className="divide-y divide-border">{[["docs.example.com / documentation", "62%"], ["example.com / product", "27%"], ["Direct / no UTM", "11%"]].map(([key, v]) => <div className="flex flex-wrap justify-between gap-3 py-4" key={key}><dt className="break-words text-sm text-muted-foreground">{key}</dt><dd className="font-mono text-sm">{v}</dd></div>)}</dl></section></div>
-  </>;
+  const [days, setDays] = useState(30);
+  const q = useTenantQuery(`analytics-${days}`, (t) => repo.analytics(t, days));
+  const d = q.data;
+  const sum = (k: "views" | "starts" | "completes" | "passes" | "cta_clicks" | "leads") =>
+    d?.days.reduce((n, x) => n + x[k], 0) ?? 0;
+  const funnel = [
+    { name: "Views", count: sum("views") },
+    { name: "Starts", count: sum("starts") },
+    { name: "Completed", count: sum("completes") },
+    { name: "CTA clicks", count: sum("cta_clicks") },
+    { name: "Leads", count: sum("leads") },
+  ];
+  const totalSessions = d?.attribution.reduce((n, a) => n + a.sessions, 0) ?? 0;
+  return (
+    <>
+      <PageHeading
+        eyebrow="Workspace / performance"
+        title="Analytics"
+        description="Rolled up hourly from server-side events."
+        actions={
+          <select
+            aria-label="Period"
+            className="tap rounded-md border border-input bg-background px-3 text-sm"
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+          >
+            <option value={7}>Last 7 days</option>
+            <option value={30}>Last 30 days</option>
+            <option value={90}>Last 90 days</option>
+          </select>
+        }
+      />
+      {q.isLoading ? (
+        <p role="status" className="text-muted-foreground">
+          Loading…
+        </p>
+      ) : (
+        <>
+          <div className="mb-8 grid grid-cols-2 gap-5 lg:grid-cols-4">
+            {[
+              ["Start rate", pct(sum("starts"), sum("views"))],
+              ["Completion rate", pct(sum("completes"), sum("starts"))],
+              ["Pass rate", pct(sum("passes"), sum("completes"))],
+              ["Lead opt-in", pct(sum("leads"), sum("completes"))],
+            ].map(([label, value]) => (
+              <div className="border-b border-border pb-5" key={label}>
+                <p className="text-xs text-muted-foreground">{label}</p>
+                <p className="mt-3 font-mono text-3xl">{value}</p>
+              </div>
+            ))}
+          </div>
+          <section aria-label="Quiz conversion funnel" className="border-y border-border py-6">
+            <h2 className="mb-6 text-lg font-semibold">From view to lead</h2>
+            <div className="h-72 min-w-0" aria-hidden>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={funnel} margin={{ left: 0, right: 16 }}>
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fill: "var(--dp-muted)", fontSize: 12 }}
+                    stroke="var(--dp-border)"
+                  />
+                  <YAxis
+                    tick={{ fill: "var(--dp-muted)", fontSize: 12 }}
+                    stroke="var(--dp-border)"
+                    width={44}
+                    allowDecimals={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      background: "var(--dp-surface)",
+                      borderColor: "var(--dp-border)",
+                      color: "var(--dp-text)",
+                    }}
+                    cursor={false}
+                  />
+                  <Bar
+                    dataKey="count"
+                    fill="var(--dp-accent)"
+                    radius={[4, 4, 0, 0]}
+                    isAnimationActive={false}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
+              {funnel.map((f) => (
+                <div key={f.name}>
+                  <dt className="text-xs text-muted-foreground">{f.name}</dt>
+                  <dd className="font-mono text-sm">{f.count}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <div className="mt-8 grid min-w-0 gap-8 xl:grid-cols-2">
+            <section className="min-w-0">
+              <h2 className="mb-4 text-lg font-semibold">Question performance</h2>
+              <div className="overflow-x-auto" tabIndex={0} aria-label="Question performance table">
+                <table className="w-full min-w-96 text-left text-sm">
+                  <thead className="border-b border-border text-xs text-muted-foreground">
+                    <tr>
+                      <th className="py-3">Question</th>
+                      <th>Served</th>
+                      <th>Correct</th>
+                      <th>Median</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(d?.questions ?? []).map((r) => (
+                      <tr className="border-b border-border" key={r.question_id}>
+                        <td className="max-w-64 truncate py-4 pr-3" title={r.question_text}>
+                          {r.question_text}
+                        </td>
+                        <td className="pr-3 font-mono">{r.served}</td>
+                        <td className="pr-3 font-mono">{pct(r.correct, r.served)}</td>
+                        <td className="pr-3 font-mono">
+                          {r.median_ms == null ? "—" : `${Math.round(r.median_ms / 1000)}s`}
+                        </td>
+                        <td>
+                          {needsReview(r.served, r.correct) ? (
+                            <span className="text-destructive">Needs review</span>
+                          ) : r.served < 30 ? (
+                            <span className="text-muted-foreground">Too few serves</span>
+                          ) : (
+                            "Healthy"
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!d?.questions.length && (
+                  <p className="py-6 text-sm text-muted-foreground">No answers yet.</p>
+                )}
+              </div>
+            </section>
+            <section className="min-w-0">
+              <h2 className="mb-4 text-lg font-semibold">Where attempts start</h2>
+              <dl className="divide-y divide-border">
+                {(d?.attribution ?? []).map((a) => (
+                  <div className="flex flex-wrap justify-between gap-3 py-4" key={a.origin_host}>
+                    <dt className="break-words text-sm text-muted-foreground">{a.origin_host}</dt>
+                    <dd className="font-mono text-sm">{pct(a.sessions, totalSessions)}</dd>
+                  </div>
+                ))}
+              </dl>
+              {!d?.attribution.length && (
+                <p className="py-6 text-sm text-muted-foreground">No attempts in this period.</p>
+              )}
+            </section>
+          </div>
+        </>
+      )}
+    </>
+  );
 }

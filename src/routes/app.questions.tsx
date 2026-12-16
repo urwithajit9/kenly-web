@@ -7,4 +7,6 @@ export const Route = createFileRoute("/app/questions")({
   component: Page,
 });
 
-function Page() { return <Questions />; }
+function Page() {
+  return <Questions />;
+}
