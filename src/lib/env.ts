@@ -2,9 +2,9 @@
 const e = import.meta.env;
 
 export const env = {
-  apiUrl: (e["VITE_API_URL"] as string | undefined) ?? "https://api.devproof.dev",
-  webUrl: (e["VITE_WEB_URL"] as string | undefined) ?? "https://devproof.dev",
-  widgetUrl: (e["VITE_WIDGET_URL"] as string | undefined) ?? "https://cdn.devproof.dev/widget.js",
+  apiUrl: (e["VITE_API_URL"] as string | undefined) ?? "https://api.kenly.dev",
+  webUrl: (e["VITE_WEB_URL"] as string | undefined) ?? "https://kenly.dev",
+  widgetUrl: (e["VITE_WIDGET_URL"] as string | undefined) ?? "https://cdn.kenly.dev/widget.js",
   supabaseUrl: e["VITE_SUPABASE_URL"] as string | undefined,
   supabaseAnonKey: e["VITE_SUPABASE_ANON_KEY"] as string | undefined,
 };

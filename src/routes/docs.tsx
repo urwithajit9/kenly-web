@@ -4,7 +4,7 @@ import { pageMeta } from "@/lib/page-meta";
 
 export const Route = createFileRoute("/docs")({
   head: () =>
-    pageMeta("Embed guide", "Web component, React and iframe integrations for DevProof.", false),
+    pageMeta("Embed guide", "Web component, React and iframe integrations for Kenly.", false),
   component: Page,
 });
 

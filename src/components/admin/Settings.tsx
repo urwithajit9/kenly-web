@@ -109,7 +109,7 @@ function Members() {
         </form>
       )}
       <p className="mt-3 text-sm text-muted-foreground">
-        People need to sign in to DevProof once before you can add them.
+        People need to sign in to Kenly once before you can add them.
       </p>
       {add.error && (
         <p role="alert" className="mt-2 text-sm text-destructive">

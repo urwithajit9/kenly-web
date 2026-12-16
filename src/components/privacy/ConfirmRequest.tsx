@@ -33,7 +33,7 @@ export function ConfirmRequest() {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = "devproof-my-data.json";
+    a.download = "kenly-my-data.json";
     a.click();
     URL.revokeObjectURL(url);
   }

@@ -169,7 +169,7 @@ export function SetupWizard() {
               </span>
             )}
             <span className="mt-1 block text-xs text-muted-foreground">
-              The hosted page on devproof.dev always works; list the sites where you will paste the
+              The hosted page on kenly.dev always works; list the sites where you will paste the
               embed code.
             </span>
           </label>

@@ -11,11 +11,11 @@ export const Route = createFileRoute("/verify/$code")({
     ),
   head: ({ loaderData: v, params }) => {
     if (!v || v.state !== "valid")
-      return pageMeta("Verify a badge", "Check a DevProof badge.", true);
+      return pageMeta("Verify a badge", "Check a Kenly badge.", true);
     const title = `${v.display_name} passed the ${v.track} track of ${v.quiz_title}`;
     return pageMeta(
       title,
-      `${v.score_pct}% on ${v.total_questions} questions · assessment authored by ${v.tenant_name} · scored on the DevProof server.`,
+      `${v.score_pct}% on ${v.total_questions} questions · assessment authored by ${v.tenant_name} · scored on the Kenly server.`,
       v.visibility !== "public",
       v.image_url ?? undefined,
       `/verify/${params.code}`,

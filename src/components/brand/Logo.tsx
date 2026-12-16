@@ -4,7 +4,7 @@ export function Logo() {
   return (
     <Link
       to="/"
-      aria-label="DevProof home"
+      aria-label="Kenly home"
       className="tap focus-ring inline-flex items-center gap-2 rounded-md"
     >
       <span
@@ -14,7 +14,7 @@ export function Logo() {
         ✓
       </span>
       <span className="font-semibold tracking-tight text-foreground">
-        dev<span className="text-accent-text">proof</span>
+        ken<span className="text-accent-text">ly</span>
       </span>
     </Link>
   );

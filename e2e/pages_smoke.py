@@ -3,7 +3,7 @@ from pathlib import Path
 import os
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = Path('/tmp/browser/devproof')
+OUTPUT = Path('/tmp/browser/kenly')
 OUTPUT.mkdir(parents=True, exist_ok=True)
 from playwright.async_api import async_playwright
 
@@ -14,10 +14,10 @@ async def main():
   page = await context.new_page()
   errors=[]
   page.on('pageerror', lambda e: errors.append(str(e)))
-  # Needs the API running with seed data (devproof-platform: pnpm --filter @devproof/api dev:node)
+  # Needs the API running with seed data (kenly-platform: pnpm --filter @kenly/api dev:node)
   # and this app started with VITE_API_URL=http://localhost:8787. Admin pages run in demo mode.
-  routes=['/','/docs','/directory','/directory/acme/env-mastery','/q/acme/env-mastery','/embed/acme/env-mastery','/verify/dp_aaaaaaaaaaaaaaaaaaaaaaaaaa','/badge/manage','/privacy','/privacy/confirm','/app','/app/quiz','/app/questions','/app/leads','/app/analytics','/app/settings','/app/usage']
-  if os.environ.get('DEVPROOF_TEST_THEME') == 'light':
+  routes=['/','/docs','/directory','/directory/acme/env-mastery','/q/acme/env-mastery','/embed/acme/env-mastery','/verify/kn_aaaaaaaaaaaaaaaaaaaaaaaaaa','/badge/manage','/privacy','/privacy/confirm','/app','/app/quiz','/app/questions','/app/leads','/app/analytics','/app/settings','/app/usage']
+  if os.environ.get('KENLY_TEST_THEME') == 'light':
    await page.goto('http://localhost:8080',wait_until='networkidle')
    await page.get_by_role('radio',name='Light theme').click()
   violations=[]
@@ -38,7 +38,7 @@ async def main():
   await page.get_by_role('button',name='Continue').click()
   await page.get_by_role('button',name='Continue').click()
   assert await page.get_by_role('button',name='Publish quiz').is_disabled()
-  await page.screenshot(path='/tmp/browser/devproof/setup.png')
+  await page.screenshot(path='/tmp/browser/kenly/setup.png')
   await page.goto('http://localhost:8080/app/questions',wait_until='networkidle')
   before=await page.locator('main li').count()
   await page.get_by_role('button',name='Add question').click()
@@ -54,7 +54,7 @@ async def main():
   data=Path(file).read_text()
   assert 'jamie@example.com' in data and 'alex@example.com' not in data
   await page.goto('http://localhost:8080/app/analytics',wait_until='networkidle')
-  await page.screenshot(path='/tmp/browser/devproof/analytics.png')
+  await page.screenshot(path='/tmp/browser/kenly/analytics.png')
   overflow=[]
   for width,height in [(390,844),(320,844)]:
    await page.set_viewport_size({'width':width,'height':height})
@@ -62,7 +62,7 @@ async def main():
     await page.goto('http://localhost:8080'+path,wait_until='networkidle')
     if await page.evaluate('document.documentElement.scrollWidth > innerWidth'): overflow.append([width,path])
    await page.goto('http://localhost:8080/directory',wait_until='networkidle')
-   await page.screenshot(path=f'/tmp/browser/devproof/directory-{width}.png')
+   await page.screenshot(path=f'/tmp/browser/kenly/directory-{width}.png')
   print('PAGE_ERRORS',json.dumps(errors))
   print('AXE',json.dumps(violations))
   print('OVERFLOW',json.dumps(overflow))

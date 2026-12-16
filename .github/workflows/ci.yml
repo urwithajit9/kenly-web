@@ -10,9 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Builds point at production URLs; the admin falls back to demo mode without Supabase settings.
-      VITE_API_URL: https://api.devproof.dev
-      VITE_WEB_URL: https://devproof.dev
-      VITE_WIDGET_URL: https://cdn.devproof.dev/widget.js
+      VITE_API_URL: https://api.kenly.dev
+      VITE_WEB_URL: https://kenly.dev
+      VITE_WIDGET_URL: https://cdn.kenly.dev/widget.js
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2

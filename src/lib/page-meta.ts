@@ -7,7 +7,7 @@ export function pageMeta(
   image?: string,
   path?: string,
 ) {
-  const full = `${title} — DevProof`;
+  const full = `${title} — Kenly`;
   return {
     meta: [
       { title: full },

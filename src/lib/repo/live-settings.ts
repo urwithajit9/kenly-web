@@ -73,7 +73,7 @@ export const liveSettings: Pick<
     ]);
     const attribution = new Map<string, number>();
     for (const s of check(sessions) as { origin_host: string | null }[]) {
-      const k = s.origin_host ?? "devproof.dev (hosted)";
+      const k = s.origin_host ?? "kenly.dev (hosted)";
       attribution.set(k, (attribution.get(k) ?? 0) + 1);
     }
     return {

@@ -16,7 +16,7 @@ export function BadgePreview({
       aria-label={`Example badge: passed the ${track} track of ${product} with ${score}%`}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="font-mono text-xs text-muted-foreground">devproof</span>
+        <span className="font-mono text-xs text-muted-foreground">kenly</span>
         <ShieldCheck className="size-8 text-success" aria-hidden />
       </div>
       <div>

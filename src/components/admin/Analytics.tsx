@@ -66,26 +66,26 @@ export function Analytics() {
                 <BarChart data={funnel} margin={{ left: 0, right: 16 }}>
                   <XAxis
                     dataKey="name"
-                    tick={{ fill: "var(--dp-muted)", fontSize: 12 }}
-                    stroke="var(--dp-border)"
+                    tick={{ fill: "var(--kn-muted)", fontSize: 12 }}
+                    stroke="var(--kn-border)"
                   />
                   <YAxis
-                    tick={{ fill: "var(--dp-muted)", fontSize: 12 }}
-                    stroke="var(--dp-border)"
+                    tick={{ fill: "var(--kn-muted)", fontSize: 12 }}
+                    stroke="var(--kn-border)"
                     width={44}
                     allowDecimals={false}
                   />
                   <Tooltip
                     contentStyle={{
-                      background: "var(--dp-surface)",
-                      borderColor: "var(--dp-border)",
-                      color: "var(--dp-text)",
+                      background: "var(--kn-surface)",
+                      borderColor: "var(--kn-border)",
+                      color: "var(--kn-text)",
                     }}
                     cursor={false}
                   />
                   <Bar
                     dataKey="count"
-                    fill="var(--dp-accent)"
+                    fill="var(--kn-accent)"
                     radius={[4, 4, 0, 0]}
                     isAnimationActive={false}
                   />

@@ -75,9 +75,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "DevProof" },
+      { title: "Kenly" },
       { name: "description", content: "Embeddable developer quizzes with verifiable badges." },
-      { property: "og:title", content: "DevProof" },
+      { property: "og:title", content: "Kenly" },
       {
         property: "og:description",
         content: "Embeddable developer quizzes with verifiable badges.",

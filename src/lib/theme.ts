@@ -1,6 +1,6 @@
 export type Theme = "dark" | "light" | "auto";
 export const THEMES: Theme[] = ["dark", "light", "auto"];
-const KEY = "dp-theme";
+const KEY = "kn-theme";
 
 /** Reads the saved theme (localStorage only — no cookies). Dark is the default. */
 export function readTheme(): Theme {

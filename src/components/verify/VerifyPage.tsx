@@ -10,7 +10,7 @@ import { api, unwrap, type VerifyResponse } from "@/lib/api";
 import { env } from "@/lib/env";
 
 const COPY = {
-  valid: [ShieldCheck, "Valid badge", "This record matches what DevProof issued."],
+  valid: [ShieldCheck, "Valid badge", "This record matches what Kenly issued."],
   revoked: [ShieldX, "Badge revoked", "This badge is no longer valid."],
   private: [Lock, "Private badge", "The holder has chosen not to share the details."],
   unknown: [CircleHelp, "Badge not found", "No badge uses this code."],
@@ -107,7 +107,7 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
                 ))}
               </dl>
               <p className="mt-6 text-xs text-muted-foreground">
-                Scored on the DevProof server from a pool of questions. Not a certification or a
+                Scored on the Kenly server from a pool of questions. Not a certification or a
                 proctored exam.
               </p>
             </div>
@@ -129,7 +129,7 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
             <h2 className="font-semibold">Share</h2>
             <CopyCode
               label="README badge markdown"
-              code={`[![DevProof: ${data!.track} track, ${data!.score_pct}%](${image})](${pageUrl})`}
+              code={`[![Kenly: ${data!.track} track, ${data!.score_pct}%](${image})](${pageUrl})`}
             />
             <Button asChild onClick={() => beacon(code, "linkedin")}>
               <a

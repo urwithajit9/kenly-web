@@ -49,7 +49,7 @@ export function Leads() {
     const url = URL.createObjectURL(new Blob([toCsv(list)], { type: "text/csv" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `devproof-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `kenly-leads-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }

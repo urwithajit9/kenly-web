@@ -13,11 +13,11 @@ export function SetupIntegration({
     <div className="max-w-3xl space-y-6">
       <h2 className="text-xl font-semibold">Integration</h2>
       <CopyCode
-        code={`<script src="${env.widgetUrl}" defer></script>\n<devproof-quiz quiz="${ref}" mode="modal" theme="auto"></devproof-quiz>`}
+        code={`<script src="${env.widgetUrl}" defer></script>\n<kenly-quiz quiz="${ref}" mode="modal" theme="auto"></kenly-quiz>`}
         label="Web component"
       />
       <CopyCode
-        code={`import { DevProofQuiz } from "@devproof/react";\n\n<DevProofQuiz quiz="${ref}" mode="inline" />`}
+        code={`import { KenlyQuiz } from "@kenly/react";\n\n<KenlyQuiz quiz="${ref}" mode="inline" />`}
         label="React"
       />
       <CopyCode

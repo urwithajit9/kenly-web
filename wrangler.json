@@ -1,13 +1,13 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "devproof-web",
+  "name": "kenly-web",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [
     "nodejs_compat"
   ],
   "routes": [
     {
-      "pattern": "devproof.dev",
+      "pattern": "kenly.dev",
       "custom_domain": true
     }
   ]

@@ -21,7 +21,7 @@ export function Webhooks() {
       <p className="mb-5 text-sm text-muted-foreground">
         We POST <code className="font-mono">lead.created</code> and{" "}
         <code className="font-mono">certificate.issued</code> events, signed with HMAC-SHA256 in the{" "}
-        <code className="font-mono">DevProof-Signature</code> header (
+        <code className="font-mono">Kenly-Signature</code> header (
         <code className="font-mono">t=…,v1=…</code> over <code className="font-mono">t.body</code>),
         retrying up to five times.
       </p>
@@ -41,7 +41,7 @@ export function Webhooks() {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             className="mt-2"
-            placeholder="https://example.com/hooks/devproof"
+            placeholder="https://example.com/hooks/kenly"
           />
         </label>
         <Button type="submit" disabled={add.isPending}>

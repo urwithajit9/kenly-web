@@ -1,57 +1,57 @@
 /*
- * DevProof design tokens — the ONLY source of colour in the app.
+ * Kenly design tokens — the ONLY source of colour in the app.
  * data-theme on <html>: "dark" (default), "light" or "auto" (follows prefers-color-scheme).
  */
 :root,
 [data-theme="dark"] {
-  --dp-bg: #090d16;
-  --dp-surface: #0f172a;
-  --dp-border: #1e293b;
-  --dp-glass-border: rgba(255, 255, 255, 0.08);
-  --dp-accent: #6366f1;
-  --dp-accent-text: #818cf8;
-  --dp-accent-fill: #4f46e5;
-  --dp-on-accent: #ffffff;
-  --dp-success: #10b981;
-  --dp-danger: #f87171;
-  --dp-text: #f8fafc;
-  --dp-muted: #94a3b8;
-  --dp-surface-2: #131c31;
+  --kn-bg: #090d16;
+  --kn-surface: #0f172a;
+  --kn-border: #1e293b;
+  --kn-glass-border: rgba(255, 255, 255, 0.08);
+  --kn-accent: #6366f1;
+  --kn-accent-text: #818cf8;
+  --kn-accent-fill: #4f46e5;
+  --kn-on-accent: #ffffff;
+  --kn-success: #10b981;
+  --kn-danger: #f87171;
+  --kn-text: #f8fafc;
+  --kn-muted: #94a3b8;
+  --kn-surface-2: #131c31;
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --dp-bg: #f8fafc;
-  --dp-surface: #ffffff;
-  --dp-border: #e2e8f0;
-  --dp-glass-border: #e2e8f0;
-  --dp-accent: #4f46e5;
-  --dp-accent-text: #4f46e5;
-  --dp-accent-fill: #4f46e5;
-  --dp-on-accent: #ffffff;
-  --dp-success: #047857;
-  --dp-danger: #b91c1c;
-  --dp-text: #0f172a;
-  --dp-muted: #475569;
-  --dp-surface-2: #f1f5f9;
+  --kn-bg: #f8fafc;
+  --kn-surface: #ffffff;
+  --kn-border: #e2e8f0;
+  --kn-glass-border: #e2e8f0;
+  --kn-accent: #4f46e5;
+  --kn-accent-text: #4f46e5;
+  --kn-accent-fill: #4f46e5;
+  --kn-on-accent: #ffffff;
+  --kn-success: #047857;
+  --kn-danger: #b91c1c;
+  --kn-text: #0f172a;
+  --kn-muted: #475569;
+  --kn-surface-2: #f1f5f9;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: light) {
   [data-theme="auto"] {
-    --dp-bg: #f8fafc;
-    --dp-surface: #ffffff;
-    --dp-border: #e2e8f0;
-    --dp-glass-border: #e2e8f0;
-    --dp-accent: #4f46e5;
-    --dp-accent-text: #4f46e5;
-    --dp-accent-fill: #4f46e5;
-    --dp-on-accent: #ffffff;
-    --dp-success: #047857;
-    --dp-danger: #b91c1c;
-    --dp-text: #0f172a;
-    --dp-muted: #475569;
-    --dp-surface-2: #f1f5f9;
+    --kn-bg: #f8fafc;
+    --kn-surface: #ffffff;
+    --kn-border: #e2e8f0;
+    --kn-glass-border: #e2e8f0;
+    --kn-accent: #4f46e5;
+    --kn-accent-text: #4f46e5;
+    --kn-accent-fill: #4f46e5;
+    --kn-on-accent: #ffffff;
+    --kn-success: #047857;
+    --kn-danger: #b91c1c;
+    --kn-text: #0f172a;
+    --kn-muted: #475569;
+    --kn-surface-2: #f1f5f9;
     color-scheme: light;
   }
 }

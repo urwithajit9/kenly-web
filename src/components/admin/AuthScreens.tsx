@@ -47,7 +47,7 @@ export function SignIn() {
   return (
     <Shell title="Sign in to your workspace">
       <p className="mt-2 text-sm text-muted-foreground">
-        No password needed. DevProof is free for every product.
+        No password needed. Kenly is free for every product.
       </p>
       <Button className="mt-6 w-full" variant="outline" onClick={() => void github()}>
         <LogIn />
@@ -139,7 +139,7 @@ export function CreateWorkspace({ onDone }: { onDone?: () => void }) {
             onChange={(e) => setSlug(toSlug(e.target.value))}
           />
           <span className="mt-1 block text-xs text-muted-foreground">
-            devproof.dev/q/{slug || "your-name"}/…
+            kenly.dev/q/{slug || "your-name"}/…
           </span>
         </label>
         {error && (

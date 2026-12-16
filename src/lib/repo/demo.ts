@@ -16,7 +16,7 @@ const state = {
     name: "Acme Env",
     target_url: "https://acme.example.com/docs",
     domain: "acme.example.com",
-    domain_token: "devproof-verify=demo0123456789abcdef",
+    domain_token: "kenly-verify=demo0123456789abcdef",
     domain_verified_at: null,
     brand_color: "#4F46E5",
     logo_url: null,
@@ -119,7 +119,7 @@ export const demoRepo: Repo = {
     state.product = {
       ...(state.product ?? {
         id: uid(),
-        domain_token: "devproof-verify=demo",
+        domain_token: "kenly-verify=demo",
         domain_verified_at: null,
         logo_url: null,
       }),
@@ -230,7 +230,7 @@ export const demoRepo: Repo = {
       })),
       attribution: [
         { origin_host: "acme.example.com", sessions: 412 },
-        { origin_host: "devproof.dev (hosted)", sessions: 133 },
+        { origin_host: "kenly.dev (hosted)", sessions: 133 },
         { origin_host: "blog.acme.example.com", sessions: 41 },
       ],
     });
@@ -242,7 +242,7 @@ export const demoRepo: Repo = {
   },
   listApiKeys: () => delay(state.keys),
   async createApiKey(_t, name) {
-    const key = `dpk_demo${Math.random().toString(36).slice(2, 14)}`;
+    const key = `knk_demo${Math.random().toString(36).slice(2, 14)}`;
     state.keys.unshift({
       id: uid(),
       name,

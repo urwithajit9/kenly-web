@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DevProof — Quizzes that prove developer skill" },
+      { title: "Kenly — Quizzes that prove developer skill" },
       {
         name: "description",
         content: "Embeddable product quizzes that turn developers into verified, qualified leads.",
       },
-      { property: "og:title", content: "DevProof — Quizzes that prove developer skill" },
+      { property: "og:title", content: "Kenly — Quizzes that prove developer skill" },
       {
         property: "og:description",
         content: "Embeddable product quizzes that turn developers into verified, qualified leads.",
@@ -24,8 +24,8 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const SNIPPET = `<script src="https://cdn.devproof.dev/widget.js" defer></script>
-<devproof-quiz quiz="acme/env-mastery" mode="modal" theme="auto"></devproof-quiz>`;
+const SNIPPET = `<script src="https://cdn.kenly.dev/widget.js" defer></script>
+<kenly-quiz quiz="acme/env-mastery" mode="modal" theme="auto"></kenly-quiz>`;
 
 const FEATURES = [
   {
@@ -51,7 +51,7 @@ function Home() {
       <section className="relative overflow-hidden">
         <div aria-hidden className="grid-bg absolute inset-0" />
         <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-20 sm:pt-28">
-          <p className="font-mono text-sm text-accent-text">$ devproof verify --skill</p>
+          <p className="font-mono text-sm text-accent-text">$ kenly verify --skill</p>
           <h1 className="mt-4 max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl">
             Quizzes that prove what developers actually know.
           </h1>
