@@ -1,0 +1,44 @@
+<!doctype html>
+<!--
+  Cross-origin embed fixture (scaffold).
+
+  Serve this file from a DIFFERENT origin than the DevProof app (for example
+  `python3 -m http.server 8787` in this directory) to prove that the CSP lines
+  documented in the Embed guide are sufficient for the real widget.
+
+  It only becomes a meaningful test once https://cdn.devproof.dev/widget.js is
+  reachable; until then the "status" line below stays at "widget unavailable".
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://cdn.devproof.dev; connect-src https://api.devproof.dev; img-src 'self' https://api.devproof.dev; frame-src https://devproof.dev; style-src 'self' 'unsafe-inline'"
+    />
+    <title>DevProof embed CSP fixture</title>
+  </head>
+  <body>
+    <h1>DevProof embed CSP fixture</h1>
+    <p id="status" role="status">loading widget…</p>
+    <devproof-quiz quiz="acme/env-mastery" mode="inline" theme="auto"></devproof-quiz>
+    <script src="https://cdn.devproof.dev/widget.js" defer></script>
+    <script>
+      const status = document.getElementById("status");
+      function ready() {
+        status.textContent = "widget registered under strict CSP";
+      }
+      if (customElements.get("devproof-quiz")) ready();
+      else customElements.whenDefined("devproof-quiz").then(ready);
+      setTimeout(() => {
+        if (!customElements.get("devproof-quiz")) status.textContent = "widget unavailable";
+      }, 12000);
+      // The framed quiz forwards only score/band/passed via postMessage.
+      window.addEventListener("message", (event) => {
+        if (event.origin !== "https://devproof.dev") return;
+        console.log("devproof event", event.data);
+      });
+    </script>
+  </body>
+</html>
