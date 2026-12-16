@@ -614,6 +614,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Indexable pages: listed quizzes and public badges */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SitemapResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/privacy/requests": {
         parameters: {
             query?: never;
@@ -1094,6 +1130,17 @@ export interface components {
         };
         DirectoryResponse: {
             items: components["schemas"]["DirectoryEntry"][];
+        };
+        SitemapResponse: {
+            quizzes: {
+                tenant: string;
+                quiz: string;
+                updated_at: string;
+            }[];
+            badges: {
+                code: string;
+                issued_at: string;
+            }[];
         };
         PrivacyRequestBody: {
             /** Format: email */
