@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { env } from "@/lib/env";
 import {
   Outlet,
   Link,
@@ -83,14 +84,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Embeddable developer quizzes with verifiable badges.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Kenly" },
+      { property: "og:image", content: `${env.webUrl}/og.png` },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      {
+        property: "og:image:alt",
+        content: "Kenly: quizzes for your docs, badges anyone can verify",
+      },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: `${env.webUrl}/og.png` },
+      { name: "theme-color", content: "#4F46E5" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "manifest", href: "/site.webmanifest" },
     ],
   }),
   shellComponent: RootShell,

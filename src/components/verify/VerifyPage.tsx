@@ -115,7 +115,7 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
                   <Link
                     to="/wall/$tenant"
                     params={{ tenant: data.tenant_slug }}
-                    className="underline"
+                    className="inline-flex min-h-11 items-center underline"
                   >
                     More badges from {data.tenant_name}
                   </Link>
@@ -171,7 +171,7 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
               <p className="mt-1 text-muted-foreground">{data.sponsored.body}</p>
             )}
             <a
-              className="mt-3 inline-block underline"
+              className="mt-2 inline-flex min-h-11 items-center underline"
               href={data.sponsored.click_url}
               target="_blank"
               rel="sponsored noopener noreferrer"

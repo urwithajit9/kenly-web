@@ -58,7 +58,7 @@ export function BadgeWall({
                     to="/wall/$tenant"
                     params={{ tenant }}
                     search={{ quiz: b.quiz }}
-                    className="mt-2 inline-block text-xs underline"
+                    className="mt-1 inline-flex min-h-11 items-center text-xs underline"
                   >
                     More from this quiz
                   </Link>
