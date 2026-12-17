@@ -25,10 +25,10 @@ export function DomainProof({ product }: { product: Product }) {
         Needed before the quiz can be listed in the directory under your product's name. Use either
         method, then check.
       </p>
-      <CopyCode label={`DNS TXT record on _devproof.${product.domain}`} code={token} />
+      <CopyCode label={`DNS TXT record on _kenly.${product.domain}`} code={token} />
       <CopyCode
         label={`Or a meta tag on https://${product.domain}/`}
-        code={`<meta name="devproof-verification" content="${token.replace("devproof-verify=", "")}">`}
+        code={`<meta name="kenly-verification" content="${token.replace("kenly-verify=", "")}">`}
       />
       <Button
         type="button"

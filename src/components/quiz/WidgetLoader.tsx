@@ -6,7 +6,7 @@ import { env } from "@/lib/env";
 
 let widgetPromise: Promise<void> | undefined;
 function loadWidget() {
-  if (customElements.get("devproof-quiz")) return Promise.resolve();
+  if (customElements.get("kenly-quiz")) return Promise.resolve();
   if (!widgetPromise)
     widgetPromise = new Promise<void>((resolve, reject) => {
       const script = document.createElement("script");
@@ -14,7 +14,7 @@ function loadWidget() {
       script.async = true;
       // widget.js is a small loader that pulls the versioned bundle, so wait for the element itself.
       script.onload = () => {
-        customElements.whenDefined("devproof-quiz").then(() => resolve());
+        customElements.whenDefined("kenly-quiz").then(() => resolve());
       };
       script.onerror = () => reject(new Error("Widget unavailable"));
       document.head.appendChild(script);
@@ -72,7 +72,7 @@ export function WidgetLoader({
       const detail = (event as CustomEvent).detail;
       // Forward only the documented completion fields, never tokens or personal data.
       const safe =
-        event.type === "devproof:complete" && detail && typeof detail === "object"
+        event.type === "kenly:complete" && detail && typeof detail === "object"
           ? {
               scorePct: typeof detail.scorePct === "number" ? detail.scorePct : undefined,
               band: typeof detail.band === "string" ? detail.band : undefined,
@@ -82,11 +82,11 @@ export function WidgetLoader({
       window.parent.postMessage({ type: event.type, detail: safe }, parentOrigin);
     };
     const events = [
-      "devproof:start",
-      "devproof:answer",
-      "devproof:complete",
-      "devproof:cta-click",
-      "devproof:badge",
+      "kenly:start",
+      "kenly:answer",
+      "kenly:complete",
+      "kenly:cta-click",
+      "kenly:badge",
     ];
     events.forEach((e) => target?.addEventListener(e, forward));
     return () => events.forEach((e) => target?.removeEventListener(e, forward));
@@ -94,7 +94,7 @@ export function WidgetLoader({
   return (
     <div ref={container} className="min-h-80">
       {state === "ready" ? (
-        createElement("devproof-quiz", {
+        createElement("kenly-quiz", {
           quiz: `${tenant}/${quiz}`,
           mode: "page",
           theme: document.documentElement.dataset["theme"] ?? "auto",

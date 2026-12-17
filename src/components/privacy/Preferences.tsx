@@ -23,7 +23,7 @@ export function Preferences() {
   }
   function clearLocalData() {
     try {
-      localStorage.removeItem("dp-theme");
+      localStorage.removeItem("kn-theme");
     } catch {
       /* storage unavailable */
     }
@@ -35,7 +35,7 @@ export function Preferences() {
         <PageHeading
           eyebrow="Privacy"
           title="Privacy preferences"
-          description="DevProof sets no cookies and uses no third-party trackers."
+          description="Kenly sets no cookies and uses no third-party trackers."
         />
         <section className="border-y border-border py-6">
           <h2 className="font-semibold">Lead consent</h2>

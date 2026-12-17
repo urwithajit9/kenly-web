@@ -3,7 +3,7 @@ import { EmbedFrame } from "@/components/quiz/HostedQuiz";
 import { pageMeta } from "@/lib/page-meta";
 
 export const Route = createFileRoute("/embed/$tenant/$quiz")({
-  head: () => pageMeta("Embedded quiz", "DevProof iframe quiz player.", true),
+  head: () => pageMeta("Embedded quiz", "Kenly iframe quiz player.", true),
   component: Page,
 });
 

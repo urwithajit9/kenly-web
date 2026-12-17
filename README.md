@@ -1,6 +1,6 @@
-# devproof-web
+# kenly-web
 
-The DevProof web app: TanStack Start (React, SSR on Cloudflare Workers), Tailwind, shadcn/ui.
+The Kenly web app: TanStack Start (React, SSR on Cloudflare Workers), Tailwind, shadcn/ui.
 
 ```sh
 bun install
@@ -9,10 +9,12 @@ bun run dev                       # http://localhost:8080
 bun run test && bun run test:budgets
 ```
 
-For a fully local setup run the API from devproof-platform
-(`pnpm --filter @devproof/api dev:node`, which also serves the widget at `/widget.js`) and set
+For a fully local setup run the API from kenly-platform
+(`pnpm --filter @kenly/api dev:node`, which also serves the widget at `/widget.js`) and set
 `VITE_API_URL=http://localhost:8787` and `VITE_WIDGET_URL=http://localhost:8787/widget.js`.
 `e2e/pages_smoke.py` then checks every page with Playwright and axe.
 
-Deploy: `bun run build` produces a Cloudflare Worker in `.output/` (`npx nitro deploy --prebuilt`
-or `wrangler deploy` from `.output/server`). See AGENTS.md for project rules.
+Deploy: `bun run build`, then `npx wrangler deploy` (nitro writes a redirected Wrangler config that
+points at `.output/server`; the Worker name and domain come from `wrangler.json`). GitHub Actions
+deploys `main` to staging and `v*` tags to production; see `.github/workflows/`. See AGENTS.md for
+project rules.

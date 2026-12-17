@@ -9,11 +9,11 @@ export function EmbedGuide() {
   const [mode, setMode] = useState("Web component");
   const snippets: Record<string, string> = {
     "Web component":
-      '<script src="https://cdn.devproof.dev/widget.js" defer></script>\n<devproof-quiz quiz="acme/env-mastery" mode="modal" theme="auto"></devproof-quiz>',
+      '<script src="https://cdn.kenly.dev/widget.js" defer></script>\n<kenly-quiz quiz="acme/env-mastery" mode="modal" theme="auto"></kenly-quiz>',
     React:
-      'import { DevProofQuiz } from "@devproof/react";\n\n<DevProofQuiz quiz="acme/env-mastery" mode="inline" />',
+      'import { KenlyQuiz } from "@kenly/react";\n\n<KenlyQuiz quiz="acme/env-mastery" mode="inline" />',
     Iframe:
-      '<iframe src="https://devproof.dev/embed/acme/env-mastery" title="Acme environment quiz" width="100%" height="720"></iframe>',
+      '<iframe src="https://kenly.dev/embed/acme/env-mastery" title="Acme environment quiz" width="100%" height="720"></iframe>',
   };
   return (
     <PublicLayout>
@@ -40,7 +40,7 @@ export function EmbedGuide() {
           <h2 className="mb-4 text-xl font-semibold">Content Security Policy</h2>
           <CopyCode
             code={
-              "script-src  https://cdn.devproof.dev\nconnect-src https://api.devproof.dev\nimg-src     https://api.devproof.dev\nframe-src   https://devproof.dev"
+              "script-src  https://cdn.kenly.dev\nconnect-src https://api.kenly.dev\nimg-src     https://api.kenly.dev\nframe-src   https://kenly.dev"
             }
             label="Required CSP sources"
           />
@@ -68,15 +68,15 @@ export function EmbedGuide() {
           <div>
             <h2 className="text-xl font-semibold">Events</h2>
             <p className="mt-4 font-mono text-sm leading-8 text-muted-foreground">
-              devproof:start
+              kenly:start
               <br />
-              devproof:answer
+              kenly:answer
               <br />
-              devproof:complete
+              kenly:complete
               <br />
-              devproof:cta-click
+              kenly:cta-click
               <br />
-              devproof:badge
+              kenly:badge
             </p>
           </div>
         </section>

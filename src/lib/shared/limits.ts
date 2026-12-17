@@ -1,6 +1,6 @@
-// Synced from devproof-platform/packages/shared/src/limits.ts. Do not edit here; change it there.
-// DevProof is free for every tenant. These limits exist only to stop abuse and protect
-// the free tiers of the services it runs on; DevProof can raise a tenant's ceiling in
+// Synced from kenly-platform/packages/shared/src/limits.ts. Do not edit here; change it there.
+// Kenly is free for every tenant. These limits exist only to stop abuse and protect
+// the free tiers of the services it runs on; Kenly can raise a tenant's ceiling in
 // tenants.session_ceiling.
 export const LIMITS = {
   /** Sessions a tenant may start per calendar month (UTC) unless tenants.session_ceiling overrides it. */

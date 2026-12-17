@@ -12,7 +12,7 @@ export function Usage() {
       <PageHeading
         eyebrow="Workspace / usage"
         title="Usage"
-        description="DevProof is free for every product. The monthly limit only protects the service from abuse."
+        description="Kenly is free for every product. The monthly limit only protects the service from abuse."
       />
       <section className="max-w-2xl border-y border-border py-8">
         <h2 className="font-semibold">Quiz attempts this month</h2>

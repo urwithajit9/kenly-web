@@ -6,7 +6,7 @@ export const Route = createFileRoute("/privacy/")({
   head: () =>
     pageMeta(
       "Privacy preferences",
-      "Manage lead consent, data requests and local data for DevProof.",
+      "Manage lead consent, data requests and local data for Kenly.",
     ),
   component: Page,
 });

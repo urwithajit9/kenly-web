@@ -21,7 +21,7 @@ describe("App routing", () => {
     "/directory/acme/env-mastery",
     "/q/acme/env-mastery",
     "/embed/acme/env-mastery",
-    "/verify/dp_abcdefghijklmnopqrstuvwxyz",
+    "/verify/kn_abcdefghijklmnopqrstuvwxyz",
     "/badge/manage",
     "/privacy/confirm",
     "/app",

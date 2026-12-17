@@ -1,4 +1,4 @@
-// Synced from devproof-platform/packages/shared/src/upload.ts. Do not edit here; change it there.
+// Synced from kenly-platform/packages/shared/src/upload.ts. Do not edit here; change it there.
 // Question upload parsing and validation, shared by the admin import screen and the CLI.
 // Accepts JSON, CSV or Markdown; returns valid questions plus row-level errors.
 import { LIMITS } from "./limits";

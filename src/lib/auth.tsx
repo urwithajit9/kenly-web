@@ -18,7 +18,7 @@ interface AuthState {
 }
 
 const Ctx = createContext<AuthState | null>(null);
-const KEY = "dp-workspace";
+const KEY = "kn-workspace";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();

@@ -22,7 +22,7 @@ export const Route = createFileRoute("/directory/$tenant/$quiz")({
       description: m.description ?? undefined,
       about: m.product_name,
       provider: { "@type": "Organization", name: m.tenant_name },
-      url: `https://devproof.dev/q/${params.tenant}/${params.quiz}`,
+      url: `https://kenly.dev/q/${params.tenant}/${params.quiz}`,
     };
     return {
       ...head,

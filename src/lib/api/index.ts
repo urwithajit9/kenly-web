@@ -1,4 +1,4 @@
-// Typed client for the public API, generated from devproof-platform's OpenAPI file.
+// Typed client for the public API, generated from kenly-platform's OpenAPI file.
 // Regenerate with: npx openapi-typescript src/lib/api/openapi.json -o src/lib/api/schema.d.ts
 import createClient from "openapi-fetch";
 import { env } from "@/lib/env";
@@ -32,7 +32,7 @@ export async function unwrap<T>(
     throw new ApiError(
       0,
       "network",
-      "Could not reach DevProof. Check your connection and try again.",
+      "Could not reach Kenly. Check your connection and try again.",
     );
   }
   if (r.response.ok) return r.data as T;
