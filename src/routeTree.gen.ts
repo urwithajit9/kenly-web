@@ -14,6 +14,8 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as DirectoryRouteImport } from './routes/directory'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAnalyticsRouteImport } from './routes/app.analytics'
 import { Route as AppLeadsRouteImport } from './routes/app.leads'
@@ -53,6 +55,16 @@ const DocsRoute = DocsRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -137,6 +149,8 @@ export interface FileRoutesByFullPath {
   '/directory': typeof DirectoryRouteWithChildren
   '/docs': typeof DocsRoute
   '/privacy': typeof PrivacyRouteWithChildren
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/analytics': typeof AppAnalyticsRoute
   '/app/leads': typeof AppLeadsRoute
   '/app/questions': typeof AppQuestionsRoute
@@ -156,6 +170,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/docs': typeof DocsRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/analytics': typeof AppAnalyticsRoute
   '/app/leads': typeof AppLeadsRoute
   '/app/questions': typeof AppQuestionsRoute
@@ -179,6 +195,8 @@ export interface FileRoutesById {
   '/directory': typeof DirectoryRouteWithChildren
   '/docs': typeof DocsRoute
   '/privacy': typeof PrivacyRouteWithChildren
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/analytics': typeof AppAnalyticsRoute
   '/app/leads': typeof AppLeadsRoute
   '/app/questions': typeof AppQuestionsRoute
@@ -203,6 +221,8 @@ export interface FileRouteTypes {
     | '/directory'
     | '/docs'
     | '/privacy'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/app/analytics'
     | '/app/leads'
     | '/app/questions'
@@ -222,6 +242,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/docs'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/app/analytics'
     | '/app/leads'
     | '/app/questions'
@@ -244,6 +266,8 @@ export interface FileRouteTypes {
     | '/directory'
     | '/docs'
     | '/privacy'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/app/analytics'
     | '/app/leads'
     | '/app/questions'
@@ -267,6 +291,8 @@ export interface RootRouteChildren {
   DirectoryRoute: typeof DirectoryRouteWithChildren
   DocsRoute: typeof DocsRoute
   PrivacyRoute: typeof PrivacyRouteWithChildren
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   BadgeManageRoute: typeof BadgeManageRoute
   VerifyCodeRoute: typeof VerifyCodeRoute
   EmbedTenantQuizRoute: typeof EmbedTenantQuizRoute
@@ -308,6 +334,20 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -473,6 +513,8 @@ const rootRouteChildren: RootRouteChildren = {
   DirectoryRoute: DirectoryRouteWithChildren,
   DocsRoute: DocsRoute,
   PrivacyRoute: PrivacyRouteWithChildren,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   BadgeManageRoute: BadgeManageRoute,
   VerifyCodeRoute: VerifyCodeRoute,
   EmbedTenantQuizRoute: EmbedTenantQuizRoute,
