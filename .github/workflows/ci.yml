@@ -1,0 +1,33 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # Builds point at production URLs; the admin falls back to demo mode without Supabase settings.
+      VITE_API_URL: https://api.devproof.dev
+      VITE_WEB_URL: https://devproof.dev
+      VITE_WIDGET_URL: https://cdn.devproof.dev/widget.js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: bun install --frozen-lockfile
+      - name: Typecheck
+        run: npx tsc --noEmit -p .
+      - name: Lint
+        run: npx eslint src
+      - name: Unit tests
+        run: bun run test
+      - name: Build
+        run: bun run build
+      - name: Bundle budgets (200 KB public, 350 KB admin)
+        run: bun run test:budgets
+      - name: Lighthouse (public pages)
+        run: npx --yes @lhci/cli@0.14 autorun

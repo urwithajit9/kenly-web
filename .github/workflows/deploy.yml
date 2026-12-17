@@ -1,0 +1,47 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+concurrency: deploy-${{ github.ref }}
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # main deploys to staging; v* tags deploy to production after approval on the environment.
+    environment: ${{ startsWith(github.ref, 'refs/tags/') && 'production' || 'staging' }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Public values, set as environment variables (vars) on each GitHub environment.
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+      VITE_WEB_URL: ${{ vars.VITE_WEB_URL }}
+      VITE_WIDGET_URL: ${{ vars.VITE_WIDGET_URL }}
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: bun install --frozen-lockfile
+      - name: Point wrangler.json at staging
+        # Nitro bakes wrangler.json into its generated config, which cannot hold environments.
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const c = JSON.parse(fs.readFileSync("wrangler.json", "utf8"));
+            c.name = "devproof-web-staging";
+            c.routes = [{ pattern: "staging.devproof.dev", custom_domain: true }];
+            fs.writeFileSync("wrangler.json", JSON.stringify(c, null, 2));
+          '
+      - name: Build (nitro, cloudflare_module)
+        run: bun run build
+      - name: Deploy the Worker
+        run: npx --yes wrangler@4 deploy
+      - name: Smoke test
+        run: |
+          curl -fsS "$VITE_WEB_URL/" > /dev/null
+          curl -fsS "$VITE_WEB_URL/directory" > /dev/null
