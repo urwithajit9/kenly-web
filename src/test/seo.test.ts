@@ -6,7 +6,9 @@ describe("sitemap", () => {
     const xml = buildSitemap("https://kenly.dev", {
       quizzes: [{ tenant: "acme", quiz: "env-mastery", updated_at: "2026-12-10T08:00:00Z" }],
       badges: [{ code: "kn_abcdefghijklmnopqrstuvwxyz", issued_at: "2026-12-11T08:00:00Z" }],
+      walls: [{ tenant: "acme", updated_at: "2026-12-11T08:00:00Z" }],
     });
+    expect(xml).toContain("<loc>https://kenly.dev/wall/acme</loc><lastmod>2026-12-11</lastmod>");
     expect(xml).toContain("<loc>https://kenly.dev/directory</loc>");
     expect(xml).toContain(
       "<loc>https://kenly.dev/q/acme/env-mastery</loc><lastmod>2026-12-10</lastmod>",

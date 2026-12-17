@@ -134,8 +134,8 @@ function ApiKeys() {
       <KeyRound className="mb-4 size-6 text-accent-text" aria-hidden />
       <h2 className="text-xl font-semibold">API keys</h2>
       <p className="mt-3 text-sm text-muted-foreground">
-        Keys can read your leads with <code className="font-mono">GET /v1/leads</code>. A new key is
-        shown once.
+        Keys can read your leads with <code className="font-mono">GET /v1/leads</code> and your
+        badges with <code className="font-mono">GET /v1/badges</code>. A new key is shown once.
       </p>
       <form
         className="mt-5 flex flex-wrap items-end gap-3"

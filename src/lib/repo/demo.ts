@@ -6,7 +6,9 @@ import type {
   ProductName,
   ApiKey,
   OfferStat,
+  SkillsDay,
   Sponsor,
+  SponsorLead,
   SponsorOffer,
   CtaRule,
   Lead,
@@ -75,11 +77,22 @@ const state = {
       tracks: [],
       bands: [],
       placements: ["result"],
+      collect_leads: true,
       status: "active",
       starts_at: null,
       ends_at: null,
     },
   ] as SponsorOffer[],
+  sponsorLeads: [
+    {
+      id: "demo-sl-1",
+      offer_id: "demo-offer",
+      email: "dev@example.com",
+      consent_text:
+        'Share my email with Acme Academy so they can contact me about "Secrets management course".',
+      created_at: "2026-12-15T10:00:00Z",
+    },
+  ] as SponsorLead[],
   rules: [
     {
       id: uid(),
@@ -358,6 +371,27 @@ export const demoRepo: Repo = {
   async deleteOffer(id) {
     state.offers = state.offers.filter((o) => o.id !== id);
   },
+  listSponsorLeads: async () => delay(state.sponsorLeads),
+  async deleteSponsorLead(id) {
+    state.sponsorLeads = state.sponsorLeads.filter((l) => l.id !== id);
+  },
+  skillsStats: async (_t, days) =>
+    delay(
+      Array.from({ length: days }, (_, i): SkillsDay => {
+        const d = new Date(Date.now() - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10);
+        const w = (i * 7) % 5;
+        return {
+          day: d,
+          codes_sent: 3 + w,
+          badges: 2 + (w % 3),
+          over_time: w % 2,
+          extra_time: i % 6 === 0 ? 1 : 0,
+          impressions: 20 + w * 4,
+          clicks: 1 + (w % 3),
+          sponsor_leads: i % 4 === 0 ? 1 : 0,
+        };
+      }),
+    ),
   offerStats: async () =>
     delay(
       state.offers.map<OfferStat>((o, i) => ({

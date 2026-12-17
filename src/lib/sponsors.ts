@@ -24,6 +24,7 @@ export interface OfferDraft {
   tracks: Level[];
   bands: Band[];
   placements: Placement[];
+  collect_leads: boolean;
 }
 
 /** Validate a draft; returns field errors, or the input to save. */
@@ -56,10 +57,22 @@ export function checkOffer(d: OfferDraft): {
       tracks: d.tracks,
       bands: d.bands,
       placements: d.placements,
+      collect_leads: d.collect_leads,
       starts_at: null,
       ends_at: null,
     },
   };
+}
+
+/** CSV of opt-ins for download; quotes every field. */
+export function leadsCsv(
+  rows: { email: string; created_at: string; consent_text: string; offer: string }[],
+) {
+  const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
+  return [
+    "email,created_at,offer,consent_text",
+    ...rows.map((r) => [r.email, r.created_at, r.offer, r.consent_text].map(q).join(",")),
+  ].join("\n");
 }
 
 export const ctr = (impressions: number, clicks: number) =>

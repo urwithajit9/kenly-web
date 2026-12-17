@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoRepo } from "@/lib/repo/demo";
-import { checkOffer, ctr, type OfferDraft } from "@/lib/sponsors";
+import { checkOffer, ctr, leadsCsv, type OfferDraft } from "@/lib/sponsors";
 import { effectiveModules } from "@/lib/modules";
 
 const draft: OfferDraft = {
@@ -13,6 +13,7 @@ const draft: OfferDraft = {
   tracks: [],
   bands: [],
   placements: ["result"],
+  collect_leads: false,
 };
 
 describe("sponsored offers", () => {
@@ -32,6 +33,21 @@ describe("sponsored offers", () => {
     });
     expect(Object.keys(r.errors).sort()).toEqual(["placements", "title", "topics", "url"]);
     expect(r.input).toBeUndefined();
+  });
+
+  it("builds a quoted CSV of opt-ins", () => {
+    expect(
+      leadsCsv([
+        {
+          email: "a@x.com",
+          created_at: "2026-12-15",
+          offer: 'He said "hi"',
+          consent_text: "Share, please",
+        },
+      ]),
+    ).toBe(
+      'email,created_at,offer,consent_text\n"a@x.com","2026-12-15","He said ""hi""","Share, please"',
+    );
   });
 
   it("reports click rate only when there are impressions", () => {

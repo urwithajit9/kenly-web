@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { CircleHelp, Lock, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { PageHeading } from "@/components/layout/PageHeading";
@@ -107,6 +108,17 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
                   </div>
                 ))}
               </dl>
+              {data.tenant_slug && (
+                <p className="mt-6 text-sm">
+                  <Link
+                    to="/wall/$tenant"
+                    params={{ tenant: data.tenant_slug }}
+                    className="underline"
+                  >
+                    More badges from {data.tenant_name}
+                  </Link>
+                </p>
+              )}
               <p className="mt-6 text-xs text-muted-foreground">
                 Scored on the Kenly server from a pool of questions. Not a certification or a
                 proctored exam.

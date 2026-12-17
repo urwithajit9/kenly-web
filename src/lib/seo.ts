@@ -19,6 +19,8 @@ export function buildSitemap(base: string, data: Schemas["SitemapResponse"] | nu
       { loc: `${base}/q/${q.tenant}/${q.quiz}`, lastmod },
     );
   }
+  for (const w of data?.walls ?? [])
+    urls.push({ loc: `${base}/wall/${w.tenant}`, lastmod: w.updated_at.slice(0, 10) });
   for (const b of data?.badges ?? [])
     urls.push({ loc: `${base}/verify/${b.code}`, lastmod: b.issued_at.slice(0, 10) });
   const body = urls

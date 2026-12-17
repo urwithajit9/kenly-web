@@ -183,6 +183,8 @@ export interface SponsorOffer {
   tracks: Level[];
   bands: Band[];
   placements: Placement[];
+  /** Show a separate opt-in box naming the sponsor on the result screen. */
+  collect_leads: boolean;
   status: OfferStatus;
   starts_at: string | null;
   ends_at: string | null;
@@ -193,6 +195,24 @@ export interface OfferStat {
   placement: Placement;
   impressions: number;
   clicks: number;
+}
+
+export interface SponsorLead {
+  id: string;
+  offer_id: string;
+  email: string;
+  consent_text: string;
+  created_at: string;
+}
+export interface SkillsDay {
+  day: string;
+  codes_sent: number;
+  badges: number;
+  over_time: number;
+  extra_time: number;
+  impressions: number;
+  clicks: number;
+  sponsor_leads: number;
 }
 
 export interface UpsertResult {
@@ -268,4 +288,8 @@ export interface Repo {
   deleteOffer(id: string): Promise<void>;
   /** Impressions and clicks per offer and placement over the last `days` days. */
   offerStats(tenantId: string, days: number): Promise<OfferStat[]>;
+  /** Opt-ins for the workspace's own offers (owners and admins). */
+  listSponsorLeads(tenantId: string): Promise<SponsorLead[]>;
+  deleteSponsorLead(id: string): Promise<void>;
+  skillsStats(tenantId: string, days: number): Promise<SkillsDay[]>;
 }

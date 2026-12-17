@@ -6,7 +6,15 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/auth";
 import { repo, type SponsorOffer } from "@/lib/repo";
-import { BANDS, checkOffer, ctr, PLACEMENT_INFO, TRACKS, type OfferDraft } from "@/lib/sponsors";
+import {
+  BANDS,
+  checkOffer,
+  ctr,
+  leadsCsv,
+  PLACEMENT_INFO,
+  TRACKS,
+  type OfferDraft,
+} from "@/lib/sponsors";
 import { errorText, useAction, useTenantQuery } from "@/lib/use-repo";
 
 const EMPTY: OfferDraft = {
@@ -19,6 +27,7 @@ const EMPTY: OfferDraft = {
   tracks: [],
   bands: [],
   placements: ["result"],
+  collect_leads: false,
 };
 
 function toDraft(o: SponsorOffer): OfferDraft {
@@ -55,6 +64,18 @@ export function Sponsors() {
     refresh,
   );
   const delOffer = useAction((id: string) => repo.deleteOffer(id), refresh);
+  const canSeeLeads = workspace!.role !== "viewer";
+  const optIns = useTenantQuery("sponsor-leads", repo.listSponsorLeads, canSeeLeads);
+  const delOptIn = useAction((id: string) => repo.deleteSponsorLead(id), ["sponsor-leads"]);
+  const offerTitle = (id: string) => offers.data?.find((o) => o.id === id)?.title ?? "–";
+  function downloadOptIns() {
+    const csv = leadsCsv((optIns.data ?? []).map((l) => ({ ...l, offer: offerTitle(l.offer_id) })));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "sponsor-opt-ins.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
 
   const totals = useMemo(() => {
     const m = new Map<string, { impressions: number; clicks: number }>();
@@ -256,6 +277,47 @@ export function Sponsors() {
         </div>
       </section>
 
+      {canSeeLeads && (
+        <section className="mb-10 max-w-3xl">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-semibold">Opt-ins for your offers</h2>
+            {(optIns.data?.length ?? 0) > 0 && (
+              <Button variant="outline" size="sm" onClick={downloadOptIns}>
+                Download CSV
+              </Button>
+            )}
+          </div>
+          <p className="mb-3 text-sm text-muted-foreground">
+            People who ticked the sponsor box for one of your offers. Each row keeps the exact
+            wording they agreed to.
+          </p>
+          <ul className="divide-y divide-border border-y border-border">
+            {(optIns.data ?? []).map((l) => (
+              <li key={l.id} className="flex min-h-11 flex-wrap items-center gap-3 py-2 text-sm">
+                <span className="min-w-0 flex-1 truncate font-mono">{l.email}</span>
+                <span className="text-xs text-muted-foreground">{offerTitle(l.offer_id)}</span>
+                <span className="font-mono text-xs text-muted-foreground">
+                  {l.created_at.slice(0, 10)}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Delete opt-in from ${l.email}`}
+                  onClick={() =>
+                    confirm(`Delete the opt-in from ${l.email}?`) && delOptIn.mutate(l.id)
+                  }
+                >
+                  <Trash2 />
+                </Button>
+              </li>
+            ))}
+            {!optIns.data?.length && (
+              <li className="py-2 text-sm text-muted-foreground">No opt-ins yet.</li>
+            )}
+          </ul>
+        </section>
+      )}
+
       {canEdit && (sponsors.data?.length ?? 0) > 0 && (
         <form
           className="max-w-3xl space-y-4 border-t border-border pt-6"
@@ -364,6 +426,21 @@ export function Sponsors() {
             ))}
             {err("placements") && <p className="text-xs text-destructive">{err("placements")}</p>}
           </fieldset>
+          <label className="flex min-h-11 items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1 size-5 accent-primary"
+              checked={draft.collect_leads}
+              onChange={(e) => set({ collect_leads: e.target.checked })}
+            />
+            <span>
+              Offer an opt-in on the result screen
+              <span className="block text-xs text-muted-foreground">
+                People can tick a separate, unticked box naming this sponsor to share their email.
+                It never uses the quiz&apos;s own opt-in.
+              </span>
+            </span>
+          </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <fieldset>
               <legend className="mb-2 text-sm">Tracks (none = all)</legend>

@@ -701,6 +701,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sessions/{id}/sponsor-lead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Opt in to hear from a sponsor shown on the result */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SponsorLeadBody"];
+                };
+            };
+            responses: {
+                /** @description Stored */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Offer not shown or not collecting */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not completed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export badges with an API key (scope badges:read) */
+        get: {
+            parameters: {
+                query?: {
+                    since?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BadgeExportResponse"];
+                    };
+                };
+                /** @description Bad key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/wall/{tenant}": {
         parameters: {
             query?: never;
@@ -1226,6 +1331,7 @@ export interface components {
             utm?: {
                 [key: string]: string;
             };
+            extra_time?: boolean;
         };
         AnswerResponse: {
             correct: boolean;
@@ -1261,6 +1367,7 @@ export interface components {
             body: string | null;
             cta_label: string;
             click_url: string;
+            consent_text: string | null;
         };
         CompleteResponse: {
             score_pct: number;
@@ -1319,6 +1426,7 @@ export interface components {
             revoked_reason: string | null;
             image_url: string | null;
             email_verified: boolean;
+            tenant_slug: string | null;
             sponsored: components["schemas"]["Recommendation"] | null;
         };
         CertificatePatchBody: {
@@ -1346,6 +1454,30 @@ export interface components {
         DirectoryResponse: {
             items: components["schemas"]["DirectoryEntry"][];
         };
+        SponsorLeadBody: {
+            /** Format: uuid */
+            offer_id: string;
+            /** Format: email */
+            email: string;
+            /** @enum {boolean} */
+            consent: true;
+        };
+        BadgeExportItem: {
+            code: string;
+            display_name: string;
+            quiz: string | null;
+            track: components["schemas"]["Track"];
+            score_pct: number;
+            visibility: components["schemas"]["Visibility"] & string;
+            /** @enum {string} */
+            status: "valid" | "revoked";
+            email_verified: boolean;
+            issued_at: string;
+            verify_url: string;
+        };
+        BadgeExportResponse: {
+            items: components["schemas"]["BadgeExportItem"][];
+        };
         WallBadge: {
             code: string;
             display_name: string;
@@ -1370,6 +1502,10 @@ export interface components {
             badges: {
                 code: string;
                 issued_at: string;
+            }[];
+            walls: {
+                tenant: string;
+                updated_at: string;
             }[];
         };
         PrivacyRequestBody: {

@@ -2,11 +2,11 @@
 // Marketplace sponsors and offers are created and moderated by Kenly staff, not here.
 import { supabase } from "@/lib/supabase";
 import { check } from "./live-util";
-import type { OfferStat, Repo, Sponsor, SponsorOffer } from "./types";
+import type { OfferStat, Repo, SkillsDay, Sponsor, SponsorLead, SponsorOffer } from "./types";
 
 const SPONSOR_COLS = "id, name, website_url, status";
 const OFFER_COLS =
-  "id, sponsor_id, title, body, url, cta_label, topics, tracks, bands, placements, status, starts_at, ends_at";
+  "id, sponsor_id, title, body, url, cta_label, topics, tracks, bands, placements, collect_leads, status, starts_at, ends_at";
 
 export const liveSponsors: Pick<
   Repo,
@@ -18,7 +18,34 @@ export const liveSponsors: Pick<
   | "setOfferStatus"
   | "deleteOffer"
   | "offerStats"
+  | "listSponsorLeads"
+  | "deleteSponsorLead"
+  | "skillsStats"
 > = {
+  async listSponsorLeads(tenantId) {
+    return check(
+      await supabase()
+        .from("sponsor_leads")
+        .select("id, offer_id, email, consent_text, created_at")
+        .eq("tenant_id", tenantId)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .limit(2000),
+    ) as SponsorLead[];
+  },
+  async deleteSponsorLead(id) {
+    check(
+      await supabase()
+        .from("sponsor_leads")
+        .update({ deleted_at: new Date().toISOString() })
+        .eq("id", id),
+    );
+  },
+  async skillsStats(tenantId, days) {
+    return check(
+      await supabase().rpc("skills_stats", { p_tenant: tenantId, p_days: days }),
+    ) as SkillsDay[];
+  },
   async listSponsors(tenantId) {
     return check(
       await supabase()
