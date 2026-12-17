@@ -93,9 +93,11 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
                   [
                     "Issued",
                     data.issued_at
-                      ? new Date(data.issued_at).toLocaleDateString(undefined, {
+                      ? // UTC, so the page, the badge image and the signed record show the same date.
+                        `${new Date(data.issued_at).toLocaleDateString(undefined, {
                           dateStyle: "long",
-                        })
+                          timeZone: "UTC",
+                        })} (UTC)`
                       : "",
                   ],
                   ["Assessment by", data.tenant_name],

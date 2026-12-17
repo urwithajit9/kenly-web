@@ -47,7 +47,10 @@ export function BadgeWall({
                     {b.track} · {b.score_pct}% · {b.quiz_title}
                   </span>
                   <span className="mt-2 block font-mono text-xs text-muted-foreground">
-                    {new Date(b.issued_at).toLocaleDateString(undefined, { dateStyle: "medium" })}
+                    {new Date(b.issued_at).toLocaleDateString(undefined, {
+                      dateStyle: "medium",
+                      timeZone: "UTC",
+                    })}
                   </span>
                 </Link>
                 {!search.quiz && (

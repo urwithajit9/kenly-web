@@ -18,7 +18,11 @@ export function HostedQuiz({
         {meta ? (
           <>
             <PageHeading
-              eyebrow={`${meta.product_name} · by ${meta.tenant_name}`}
+              eyebrow={
+                meta.product_name === meta.tenant_name
+                  ? meta.tenant_name
+                  : `${meta.product_name} · by ${meta.tenant_name}`
+              }
               title={meta.title}
               description={meta.description ?? undefined}
             />
