@@ -21,7 +21,7 @@ describe("App routing", () => {
     "/directory/acme/env-mastery",
     "/q/acme/env-mastery",
     "/embed/acme/env-mastery",
-    "/verify/kn_abcdefghijklmnopqrstuvwxyz",
+    "/verify/kn_abcdefghijklmnopqrstuvwxyz", // evnx:allow high-entropy-string reason=test-badge-code
     "/badge/manage",
     "/privacy/confirm",
     "/app",

@@ -30,3 +30,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# evnx backups and undo data
+*.bak
+.evnx/
