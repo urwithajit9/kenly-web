@@ -43,6 +43,8 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
   const [reported, setReported] = useState("");
   const pageUrl = `${env.webUrl}/verify/${code}`;
   const image = `${env.apiUrl}/v1/verify/${code}/badge.png`;
+  // On the page the SVG draws at once; the PNG is for READMEs, emails and share previews.
+  const preview = `${env.apiUrl}/v1/verify/${code}/badge.svg`;
   async function report(e: React.FormEvent) {
     e.preventDefault();
     try {
@@ -129,7 +131,7 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
             <div>
               {state === "valid" && (
                 <img
-                  src={image}
+                  src={preview}
                   alt={`Badge image for ${data.display_name}`}
                   width={1200}
                   height={630}
