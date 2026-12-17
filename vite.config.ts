@@ -11,7 +11,8 @@ export default defineConfig({
   plugins: [
     tsConfigPaths(),
     tanstackStart({ server: { entry: "server" } }),
-    nitro({ preset: "cloudflare_module" }),
+    // Lighthouse in CI builds with NITRO_PRESET=node_server: same pages, a plain Node server that starts at once.
+    nitro({ preset: process.env["NITRO_PRESET"] ?? "cloudflare_module" }),
     viteReact(),
     tailwindcss(),
   ],

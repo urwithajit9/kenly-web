@@ -30,3 +30,16 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# evnx backups and undo data
+*.bak
+.evnx/
+
+# Env files: only the templates are committed (the rules evnx init expects)
+.env*
+!.env*.example
+!.env*.sample
+!.env*.template
+
+# Lighthouse CI reports
+.lighthouseci/

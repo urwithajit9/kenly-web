@@ -78,6 +78,7 @@ export function Questions({ compact = false }: { compact?: boolean }) {
         correct_index: 0,
         explanation: null,
         product_hook: null,
+        topics: [],
       },
     ]);
     if (r.errors.length) setReport({ notice: "", errors: r.errors });

@@ -19,9 +19,11 @@ export function Webhooks() {
     <section>
       <h2 className="mb-2 text-xl font-semibold">Webhooks</h2>
       <p className="mb-5 text-sm text-muted-foreground">
-        We POST <code className="font-mono">lead.created</code> and{" "}
-        <code className="font-mono">certificate.issued</code> events, signed with HMAC-SHA256 in the{" "}
-        <code className="font-mono">Kenly-Signature</code> header (
+        We POST <code className="font-mono">lead.created</code>,{" "}
+        <code className="font-mono">certificate.issued</code>,{" "}
+        <code className="font-mono">sponsor.click</code> and{" "}
+        <code className="font-mono">sponsor_lead.created</code> events, signed with HMAC-SHA256 in
+        the <code className="font-mono">Kenly-Signature</code> header (
         <code className="font-mono">t=…,v1=…</code> over <code className="font-mono">t.body</code>),
         retrying up to five times.
       </p>

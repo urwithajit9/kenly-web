@@ -8,6 +8,8 @@ export function pageMeta(
   path?: string,
 ) {
   const full = `${title} — Kenly`;
+  // Pages without their own picture (a badge) share Kenly's preview image.
+  image ??= `${env.webUrl}/og.png`;
   return {
     meta: [
       { title: full },
@@ -16,15 +18,11 @@ export function pageMeta(
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       ...(path ? [{ property: "og:url", content: `${env.webUrl}${path}` }] : []),
-      ...(image
-        ? [
-            { property: "og:image", content: image },
-            { property: "og:image:width", content: "1200" },
-            { property: "og:image:height", content: "630" },
-            { name: "twitter:image", content: image },
-          ]
-        : []),
-      { name: "twitter:card", content: image ? "summary_large_image" : "summary" },
+      { property: "og:image", content: image },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:image", content: image },
+      { name: "twitter:card", content: "summary_large_image" },
       ...(noindex ? [{ name: "robots", content: "noindex, nofollow" }] : []),
     ],
     links: path ? [{ rel: "canonical", href: `${env.webUrl}${path}` }] : [],

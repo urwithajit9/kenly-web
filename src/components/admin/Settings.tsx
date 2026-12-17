@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { KeyRound, UserPlus } from "lucide-react";
 import { Consent, Webhooks } from "./SettingsHooks";
+import { Products } from "./SettingsProducts";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,10 +10,10 @@ import { useAuth } from "@/lib/auth";
 import { repo } from "@/lib/repo";
 import { errorText, useAction, useTenantQuery } from "@/lib/use-repo";
 
-const TABS = ["Members", "API keys", "Webhooks", "Consent"] as const;
+const TABS = ["Products", "Members", "API keys", "Webhooks", "Consent"] as const;
 
 export function Settings() {
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Members");
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Products");
   return (
     <>
       <PageHeading
@@ -38,7 +39,9 @@ export function Settings() {
         ))}
       </div>
       <div className="max-w-3xl" role="tabpanel">
-        {tab === "Members" ? (
+        {tab === "Products" ? (
+          <Products />
+        ) : tab === "Members" ? (
           <Members />
         ) : tab === "API keys" ? (
           <ApiKeys />
@@ -131,8 +134,8 @@ function ApiKeys() {
       <KeyRound className="mb-4 size-6 text-accent-text" aria-hidden />
       <h2 className="text-xl font-semibold">API keys</h2>
       <p className="mt-3 text-sm text-muted-foreground">
-        Keys can read your leads with <code className="font-mono">GET /v1/leads</code>. A new key is
-        shown once.
+        Keys can read your leads with <code className="font-mono">GET /v1/leads</code> and your
+        badges with <code className="font-mono">GET /v1/badges</code>. A new key is shown once.
       </p>
       <form
         className="mt-5 flex flex-wrap items-end gap-3"

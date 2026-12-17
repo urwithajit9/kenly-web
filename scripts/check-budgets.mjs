@@ -48,7 +48,9 @@ const failures = [];
 chunks.forEach((chunk, index) => {
   const budget = index === 0 ? ADMIN_BUDGET : PUBLIC_BUDGET;
   if (chunk.gzip > budget) {
-    failures.push(`${chunk.path} is ${(chunk.gzip / 1024).toFixed(1)} KB gzipped (budget ${budget / 1024} KB)`);
+    failures.push(
+      `${chunk.path} is ${(chunk.gzip / 1024).toFixed(1)} KB gzipped (budget ${budget / 1024} KB)`,
+    );
   }
 });
 

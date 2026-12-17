@@ -8,6 +8,8 @@ export type Schemas = components["schemas"];
 export type QuizMeta = Schemas["QuizMeta"];
 export type VerifyResponse = Schemas["VerifyResponse"];
 export type DirectoryEntry = Schemas["DirectoryEntry"];
+export type BadgeWallResponse = Schemas["BadgeWallResponse"];
+export type Recommendation = Schemas["Recommendation"];
 
 export const api = createClient<paths>({ baseUrl: env.apiUrl });
 
@@ -29,11 +31,7 @@ export async function unwrap<T>(
   try {
     r = await p;
   } catch {
-    throw new ApiError(
-      0,
-      "network",
-      "Could not reach Kenly. Check your connection and try again.",
-    );
+    throw new ApiError(0, "network", "Could not reach Kenly. Check your connection and try again.");
   }
   if (r.response.ok) return r.data as T;
   const err = (r.error as { error?: { code?: string; message?: string } } | undefined)?.error;

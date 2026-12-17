@@ -3,13 +3,15 @@ import { normaliseText } from "@/lib/shared/upload";
 import { supabase } from "@/lib/supabase";
 import { accessToken, check } from "./live-util";
 import { liveSettings } from "./live-settings";
+import { liveSponsors } from "./live-sponsors";
 import type { CtaRule, PoolCount, Product, Question, Quiz, Repo, Workspace } from "./types";
 
 const PRODUCT_COLS =
   "id, name, target_url, domain, domain_token, domain_verified_at, brand_color, logo_url, allowed_origins";
-const QUIZ_COLS = "id, product_id, title, description, slug, status, directory_status, config";
+const QUIZ_COLS =
+  "id, product_id, title, description, slug, status, directory_status, config, modules, sponsor_sources";
 const QUESTION_COLS =
-  "id, external_id, level, question_text, options, correct_index, explanation, product_hook, status";
+  "id, external_id, level, question_text, options, correct_index, explanation, product_hook, topics, status";
 
 export const liveRepo: Repo = {
   demo: false,
@@ -168,4 +170,5 @@ export const liveRepo: Repo = {
   },
 
   ...liveSettings,
+  ...liveSponsors,
 };

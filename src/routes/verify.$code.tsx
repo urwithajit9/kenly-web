@@ -10,8 +10,7 @@ export const Route = createFileRoute("/verify/$code")({
       () => null,
     ),
   head: ({ loaderData: v, params }) => {
-    if (!v || v.state !== "valid")
-      return pageMeta("Verify a badge", "Check a Kenly badge.", true);
+    if (!v || v.state !== "valid") return pageMeta("Verify a badge", "Check a Kenly badge.", true);
     const title = `${v.display_name} passed the ${v.track} track of ${v.quiz_title}`;
     return pageMeta(
       title,

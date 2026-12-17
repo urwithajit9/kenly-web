@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { CircleHelp, Lock, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { PageHeading } from "@/components/layout/PageHeading";
@@ -92,12 +93,15 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
                   [
                     "Issued",
                     data.issued_at
-                      ? new Date(data.issued_at).toLocaleDateString(undefined, {
+                      ? // UTC, so the page, the badge image and the signed record show the same date.
+                        `${new Date(data.issued_at).toLocaleDateString(undefined, {
                           dateStyle: "long",
-                        })
+                          timeZone: "UTC",
+                        })} (UTC)`
                       : "",
                   ],
                   ["Assessment by", data.tenant_name],
+                  ["Holder", data.email_verified ? "Email confirmed" : "Not confirmed"],
                   ["Badge code", code],
                 ].map(([k, v]) => (
                   <div key={k}>
@@ -106,6 +110,17 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
                   </div>
                 ))}
               </dl>
+              {data.tenant_slug && (
+                <p className="mt-6 text-sm">
+                  <Link
+                    to="/wall/$tenant"
+                    params={{ tenant: data.tenant_slug }}
+                    className="inline-flex min-h-11 items-center underline"
+                  >
+                    More badges from {data.tenant_name}
+                  </Link>
+                </p>
+              )}
               <p className="mt-6 text-xs text-muted-foreground">
                 Scored on the Kenly server from a pool of questions. Not a certification or a
                 proctored exam.
@@ -141,6 +156,29 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
               </a>
             </Button>
           </section>
+        )}
+        {state === "valid" && data?.sponsored && (
+          // Kept apart from the record, below it, and always labelled (plan document 5).
+          <aside
+            aria-label="Sponsored"
+            className="mt-12 max-w-xl rounded-lg border border-dashed border-border p-4 text-sm"
+          >
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">
+              Sponsored · {data.sponsored.sponsor_name} · not part of this badge
+            </p>
+            <p className="mt-2 font-semibold">{data.sponsored.title}</p>
+            {data.sponsored.body && (
+              <p className="mt-1 text-muted-foreground">{data.sponsored.body}</p>
+            )}
+            <a
+              className="mt-2 inline-flex min-h-11 items-center underline"
+              href={data.sponsored.click_url}
+              target="_blank"
+              rel="sponsored noopener noreferrer"
+            >
+              {data.sponsored.cta_label}
+            </a>
+          </aside>
         )}
         {data && state !== "unknown" && (
           <div className="mt-8">

@@ -35,7 +35,19 @@ export interface QuizConfig {
   pass_mark: number;
   min_seconds_per_question: number;
   cooldown_minutes: number;
+  /** Seconds per question; 0 = no limit. Over-time attempts cannot earn a badge. */
+  seconds_per_question: number;
 }
+/** Per-quiz modules (plan document 5). Effective only if the workspace has the product. */
+export interface QuizModules {
+  leads: boolean;
+  badges: boolean;
+  sponsors: boolean;
+}
+export type ProductName = "leads" | "skills";
+/** Where a quiz's sponsored offers come from (Kenly Skills). */
+export type SponsorSources = "own" | "marketplace" | "both";
+
 export interface Quiz {
   id: string;
   product_id: string;
@@ -45,8 +57,13 @@ export interface Quiz {
   status: "draft" | "published" | "archived";
   directory_status: "unlisted" | "pending" | "listed" | "rejected";
   config: QuizConfig;
+  modules: QuizModules;
+  sponsor_sources: SponsorSources;
 }
-export type QuizInput = Pick<Quiz, "title" | "description" | "slug" | "config">;
+export type QuizInput = Pick<Quiz, "title" | "description" | "slug" | "config"> & {
+  modules?: QuizModules;
+  sponsor_sources?: SponsorSources;
+};
 
 export interface CtaRule {
   id: string;
@@ -67,6 +84,8 @@ export interface Question {
   correct_index: number;
   explanation: string | null;
   product_hook: string | null;
+  /** Topic tags used to match sponsored offers. */
+  topics: string[];
   status: "active" | "retired";
 }
 export type QuestionInput = Omit<Question, "id" | "status">;
@@ -143,6 +162,59 @@ export interface Usage {
   ceiling: number;
 }
 
+export type OfferStatus = "pending" | "active" | "paused" | "rejected";
+export type Placement = "result" | "verify" | "badge_image";
+export type Band = "80+" | "60-79" | "<60";
+
+export interface Sponsor {
+  id: string;
+  name: string;
+  website_url: string;
+  status: OfferStatus;
+}
+export interface SponsorOffer {
+  id: string;
+  sponsor_id: string;
+  title: string;
+  body: string | null;
+  url: string;
+  cta_label: string;
+  topics: string[];
+  tracks: Level[];
+  bands: Band[];
+  placements: Placement[];
+  /** Show a separate opt-in box naming the sponsor on the result screen. */
+  collect_leads: boolean;
+  status: OfferStatus;
+  starts_at: string | null;
+  ends_at: string | null;
+}
+export type SponsorOfferInput = Omit<SponsorOffer, "id" | "status"> & { status?: OfferStatus };
+export interface OfferStat {
+  offer_id: string;
+  placement: Placement;
+  impressions: number;
+  clicks: number;
+}
+
+export interface SponsorLead {
+  id: string;
+  offer_id: string;
+  email: string;
+  consent_text: string;
+  created_at: string;
+}
+export interface SkillsDay {
+  day: string;
+  codes_sent: number;
+  badges: number;
+  over_time: number;
+  extra_time: number;
+  impressions: number;
+  clicks: number;
+  sponsor_leads: number;
+}
+
 export interface UpsertResult {
   inserted: number;
   updated: number;
@@ -199,4 +271,25 @@ export interface Repo {
   getConsent(tenantId: string): Promise<Consent>;
   saveConsent(tenantId: string, text: string): Promise<Consent>;
   usage(tenantId: string): Promise<Usage>;
+  getProducts(tenantId: string): Promise<ProductName[]>;
+  saveProducts(tenantId: string, products: ProductName[]): Promise<void>;
+
+  // Kenly Skills: the workspace's own sponsors and offers (marketplace offers are Kenly's).
+  listSponsors(tenantId: string): Promise<Sponsor[]>;
+  saveSponsor(
+    tenantId: string,
+    input: Pick<Sponsor, "name" | "website_url">,
+    id?: string,
+  ): Promise<Sponsor>;
+  deleteSponsor(id: string): Promise<void>;
+  listOffers(tenantId: string): Promise<SponsorOffer[]>;
+  saveOffer(input: SponsorOfferInput, id?: string): Promise<SponsorOffer>;
+  setOfferStatus(id: string, status: "active" | "paused"): Promise<void>;
+  deleteOffer(id: string): Promise<void>;
+  /** Impressions and clicks per offer and placement over the last `days` days. */
+  offerStats(tenantId: string, days: number): Promise<OfferStat[]>;
+  /** Opt-ins for the workspace's own offers (owners and admins). */
+  listSponsorLeads(tenantId: string): Promise<SponsorLead[]>;
+  deleteSponsorLead(id: string): Promise<void>;
+  skillsStats(tenantId: string, days: number): Promise<SkillsDay[]>;
 }

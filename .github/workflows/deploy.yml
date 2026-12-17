@@ -3,11 +3,14 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+  workflow_dispatch:
 concurrency: deploy-${{ github.ref }}
 permissions:
   contents: read
 jobs:
   deploy:
+    # Deploys stay off until the secrets exist: set the repository variable DEPLOY_ENABLED=true.
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     # main deploys to staging; v* tags deploy to production after approval on the environment.
     environment: ${{ startsWith(github.ref, 'refs/tags/') && 'production' || 'staging' }}

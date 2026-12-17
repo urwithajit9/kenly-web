@@ -2,7 +2,22 @@
 // the browser and everything resets on reload.
 import { normaliseText } from "@/lib/shared/upload";
 import { demoLeads, demoQuestions } from "@/lib/demo-data";
-import type { ApiKey, CtaRule, Lead, Product, Question, Quiz, Repo, Webhook } from "./types";
+import type {
+  ProductName,
+  ApiKey,
+  OfferStat,
+  SkillsDay,
+  Sponsor,
+  SponsorLead,
+  SponsorOffer,
+  CtaRule,
+  Lead,
+  Product,
+  Question,
+  Quiz,
+  Repo,
+  Webhook,
+} from "./types";
 
 const TENANT = "demo-tenant";
 const uid = () => globalThis.crypto?.randomUUID?.() ?? `id-${Math.random().toString(36).slice(2)}`;
@@ -37,8 +52,47 @@ const state = {
       pass_mark: 80,
       min_seconds_per_question: 2,
       cooldown_minutes: 10,
+      seconds_per_question: 90,
     },
+    modules: { leads: true, badges: true, sponsors: false },
+    sponsor_sources: "own",
   } as Quiz | null,
+  sponsors: [
+    {
+      id: "demo-sponsor",
+      name: "Acme Academy",
+      website_url: "https://academy.example.com",
+      status: "active",
+    },
+  ] as Sponsor[],
+  offers: [
+    {
+      id: "demo-offer",
+      sponsor_id: "demo-sponsor",
+      title: "Secrets management course",
+      body: "A two-hour course on keeping credentials out of code.",
+      url: "https://academy.example.com/secrets",
+      cta_label: "See the course",
+      topics: ["secrets"],
+      tracks: [],
+      bands: [],
+      placements: ["result"],
+      collect_leads: true,
+      status: "active",
+      starts_at: null,
+      ends_at: null,
+    },
+  ] as SponsorOffer[],
+  sponsorLeads: [
+    {
+      id: "demo-sl-1",
+      offer_id: "demo-offer",
+      email: "dev@example.com",
+      consent_text:
+        'Share my email with Acme Academy so they can contact me about "Secrets management course".',
+      created_at: "2026-12-15T10:00:00Z",
+    },
+  ] as SponsorLead[],
   rules: [
     {
       id: uid(),
@@ -77,6 +131,7 @@ const state = {
     correct_index: q.correct,
     explanation: q.explanation,
     product_hook: null,
+    topics: q.id === "q1" ? ["secrets"] : ["env"],
     status: "active",
   })) as Question[],
   leads: demoLeads.map((l, i) => ({
@@ -90,6 +145,7 @@ const state = {
     score_pct: l.score,
   })) as Lead[],
   keys: [] as ApiKey[],
+  products: ["leads", "skills"] as ProductName[],
   hooks: [] as Webhook[],
   consent: {
     consent_text: "Share my email with {tenant} so they can contact me about {product}.",
@@ -280,4 +336,69 @@ export const demoRepo: Repo = {
     return delay(state.consent);
   },
   usage: async () => ({ used: 586, ceiling: 10_000 }),
+  getProducts: async () => delay(state.products),
+  async saveProducts(_t, products) {
+    state.products = [...products];
+  },
+
+  listSponsors: async () => delay(state.sponsors),
+  async saveSponsor(_t, input, id) {
+    const existing = state.sponsors.find((s) => s.id === id);
+    const s: Sponsor = existing
+      ? Object.assign(existing, input)
+      : { id: uid(), status: "active", ...input };
+    if (!existing) state.sponsors.push(s);
+    return delay(s);
+  },
+  async deleteSponsor(id) {
+    state.sponsors = state.sponsors.filter((s) => s.id !== id);
+    state.offers = state.offers.filter((o) => o.sponsor_id !== id);
+  },
+  listOffers: async () => delay(state.offers),
+  async saveOffer(input, id) {
+    if (!/^https:\/\//.test(input.url)) throw new Error("offer links must start with https://");
+    const existing = state.offers.find((o) => o.id === id);
+    const o: SponsorOffer = existing
+      ? Object.assign(existing, input)
+      : { id: uid(), status: "active", ...input };
+    if (!existing) state.offers.unshift(o);
+    return delay(o);
+  },
+  async setOfferStatus(id, status) {
+    const o = state.offers.find((x) => x.id === id);
+    if (o) o.status = status;
+  },
+  async deleteOffer(id) {
+    state.offers = state.offers.filter((o) => o.id !== id);
+  },
+  listSponsorLeads: async () => delay(state.sponsorLeads),
+  async deleteSponsorLead(id) {
+    state.sponsorLeads = state.sponsorLeads.filter((l) => l.id !== id);
+  },
+  skillsStats: async (_t, days) =>
+    delay(
+      Array.from({ length: days }, (_, i): SkillsDay => {
+        const d = new Date(Date.now() - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10);
+        const w = (i * 7) % 5;
+        return {
+          day: d,
+          codes_sent: 3 + w,
+          badges: 2 + (w % 3),
+          over_time: w % 2,
+          extra_time: i % 6 === 0 ? 1 : 0,
+          impressions: 20 + w * 4,
+          clicks: 1 + (w % 3),
+          sponsor_leads: i % 4 === 0 ? 1 : 0,
+        };
+      }),
+    ),
+  offerStats: async () =>
+    delay(
+      state.offers.map<OfferStat>((o, i) => ({
+        offer_id: o.id,
+        placement: "result",
+        impressions: 240 - i * 40,
+        clicks: 18 - i * 3,
+      })),
+    ),
 };

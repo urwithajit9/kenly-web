@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { needsReview } from "@/lib/draft-rules";
-import { repo } from "@/lib/repo";
+import { repo, type SkillsDay } from "@/lib/repo";
 import { useTenantQuery } from "@/lib/use-repo";
 
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
@@ -21,6 +21,8 @@ export function Analytics() {
     { name: "Leads", count: sum("leads") },
   ];
   const totalSessions = d?.attribution.reduce((n, a) => n + a.sessions, 0) ?? 0;
+  const sk = useTenantQuery(`skills-${days}`, (t) => repo.skillsStats(t, days));
+  const ssum = (k: Exclude<keyof SkillsDay, "day">) => sk.data?.reduce((n, x) => n + x[k], 0) ?? 0;
   return (
     <>
       <PageHeading
@@ -159,6 +161,34 @@ export function Analytics() {
               )}
             </section>
           </div>
+          <section aria-labelledby="skills-h" className="mt-10 border-t border-border pt-8">
+            <h2 id="skills-h" className="mb-2 text-lg font-semibold">
+              Kenly Skills
+            </h2>
+            <p className="mb-6 text-sm text-muted-foreground">
+              Badge claims, time limits and sponsored offers over the same period.
+            </p>
+            <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+              {[
+                ["Badge codes sent", String(ssum("codes_sent"))],
+                ["Badges issued", String(ssum("badges"))],
+                ["Claim rate", pct(ssum("badges"), ssum("codes_sent"))],
+                ["Over-time attempts", String(ssum("over_time"))],
+                ["Extra-time attempts", String(ssum("extra_time"))],
+                ["Sponsor impressions", String(ssum("impressions"))],
+                ["Sponsor click rate", pct(ssum("clicks"), ssum("impressions"))],
+                ["Sponsor opt-ins", String(ssum("sponsor_leads"))],
+              ].map(([label, value]) => (
+                <div className="border-b border-border pb-5" key={label}>
+                  <p className="text-xs text-muted-foreground">{label}</p>
+                  <p className="mt-3 font-mono text-2xl">{value}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-xs text-muted-foreground">
+              Extra time is counted here only. It never appears on a badge.
+            </p>
+          </section>
         </>
       )}
     </>
