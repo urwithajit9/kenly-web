@@ -35,6 +35,8 @@ export interface QuizConfig {
   pass_mark: number;
   min_seconds_per_question: number;
   cooldown_minutes: number;
+  /** Seconds per question; 0 = no limit. Over-time attempts cannot earn a badge. */
+  seconds_per_question: number;
 }
 /** Per-quiz modules (plan document 5). Effective only if the workspace has the product. */
 export interface QuizModules {
@@ -43,6 +45,8 @@ export interface QuizModules {
   sponsors: boolean;
 }
 export type ProductName = "leads" | "skills";
+/** Where a quiz's sponsored offers come from (Kenly Skills). */
+export type SponsorSources = "own" | "marketplace" | "both";
 
 export interface Quiz {
   id: string;
@@ -54,9 +58,11 @@ export interface Quiz {
   directory_status: "unlisted" | "pending" | "listed" | "rejected";
   config: QuizConfig;
   modules: QuizModules;
+  sponsor_sources: SponsorSources;
 }
 export type QuizInput = Pick<Quiz, "title" | "description" | "slug" | "config"> & {
   modules?: QuizModules;
+  sponsor_sources?: SponsorSources;
 };
 
 export interface CtaRule {
@@ -78,6 +84,8 @@ export interface Question {
   correct_index: number;
   explanation: string | null;
   product_hook: string | null;
+  /** Topic tags used to match sponsored offers. */
+  topics: string[];
   status: "active" | "retired";
 }
 export type QuestionInput = Omit<Question, "id" | "status">;
@@ -154,6 +162,39 @@ export interface Usage {
   ceiling: number;
 }
 
+export type OfferStatus = "pending" | "active" | "paused" | "rejected";
+export type Placement = "result" | "verify" | "badge_image";
+export type Band = "80+" | "60-79" | "<60";
+
+export interface Sponsor {
+  id: string;
+  name: string;
+  website_url: string;
+  status: OfferStatus;
+}
+export interface SponsorOffer {
+  id: string;
+  sponsor_id: string;
+  title: string;
+  body: string | null;
+  url: string;
+  cta_label: string;
+  topics: string[];
+  tracks: Level[];
+  bands: Band[];
+  placements: Placement[];
+  status: OfferStatus;
+  starts_at: string | null;
+  ends_at: string | null;
+}
+export type SponsorOfferInput = Omit<SponsorOffer, "id" | "status"> & { status?: OfferStatus };
+export interface OfferStat {
+  offer_id: string;
+  placement: Placement;
+  impressions: number;
+  clicks: number;
+}
+
 export interface UpsertResult {
   inserted: number;
   updated: number;
@@ -212,4 +253,19 @@ export interface Repo {
   usage(tenantId: string): Promise<Usage>;
   getProducts(tenantId: string): Promise<ProductName[]>;
   saveProducts(tenantId: string, products: ProductName[]): Promise<void>;
+
+  // Kenly Skills: the workspace's own sponsors and offers (marketplace offers are Kenly's).
+  listSponsors(tenantId: string): Promise<Sponsor[]>;
+  saveSponsor(
+    tenantId: string,
+    input: Pick<Sponsor, "name" | "website_url">,
+    id?: string,
+  ): Promise<Sponsor>;
+  deleteSponsor(id: string): Promise<void>;
+  listOffers(tenantId: string): Promise<SponsorOffer[]>;
+  saveOffer(input: SponsorOfferInput, id?: string): Promise<SponsorOffer>;
+  setOfferStatus(id: string, status: "active" | "paused"): Promise<void>;
+  deleteOffer(id: string): Promise<void>;
+  /** Impressions and clicks per offer and placement over the last `days` days. */
+  offerStats(tenantId: string, days: number): Promise<OfferStat[]>;
 }

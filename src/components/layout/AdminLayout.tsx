@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
+  Megaphone,
   Plus,
   Settings,
   Users,
@@ -26,6 +27,7 @@ const navigation = [
   { to: "/app/questions", label: "Questions", icon: ListChecks },
   { to: "/app/leads", label: "Leads", icon: Users },
   { to: "/app/analytics", label: "Analytics", icon: ChartNoAxesCombined },
+  { to: "/app/sponsors", label: "Sponsors", icon: Megaphone },
   { to: "/app/settings", label: "Settings", icon: Settings },
   { to: "/app/usage", label: "Usage", icon: Gauge },
 ] as const;

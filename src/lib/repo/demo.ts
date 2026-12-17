@@ -5,6 +5,9 @@ import { demoLeads, demoQuestions } from "@/lib/demo-data";
 import type {
   ProductName,
   ApiKey,
+  OfferStat,
+  Sponsor,
+  SponsorOffer,
   CtaRule,
   Lead,
   Product,
@@ -47,9 +50,36 @@ const state = {
       pass_mark: 80,
       min_seconds_per_question: 2,
       cooldown_minutes: 10,
+      seconds_per_question: 90,
     },
     modules: { leads: true, badges: true, sponsors: false },
+    sponsor_sources: "own",
   } as Quiz | null,
+  sponsors: [
+    {
+      id: "demo-sponsor",
+      name: "Acme Academy",
+      website_url: "https://academy.example.com",
+      status: "active",
+    },
+  ] as Sponsor[],
+  offers: [
+    {
+      id: "demo-offer",
+      sponsor_id: "demo-sponsor",
+      title: "Secrets management course",
+      body: "A two-hour course on keeping credentials out of code.",
+      url: "https://academy.example.com/secrets",
+      cta_label: "See the course",
+      topics: ["secrets"],
+      tracks: [],
+      bands: [],
+      placements: ["result"],
+      status: "active",
+      starts_at: null,
+      ends_at: null,
+    },
+  ] as SponsorOffer[],
   rules: [
     {
       id: uid(),
@@ -88,6 +118,7 @@ const state = {
     correct_index: q.correct,
     explanation: q.explanation,
     product_hook: null,
+    topics: q.id === "q1" ? ["secrets"] : ["env"],
     status: "active",
   })) as Question[],
   leads: demoLeads.map((l, i) => ({
@@ -296,4 +327,44 @@ export const demoRepo: Repo = {
   async saveProducts(_t, products) {
     state.products = [...products];
   },
+
+  listSponsors: async () => delay(state.sponsors),
+  async saveSponsor(_t, input, id) {
+    const existing = state.sponsors.find((s) => s.id === id);
+    const s: Sponsor = existing
+      ? Object.assign(existing, input)
+      : { id: uid(), status: "active", ...input };
+    if (!existing) state.sponsors.push(s);
+    return delay(s);
+  },
+  async deleteSponsor(id) {
+    state.sponsors = state.sponsors.filter((s) => s.id !== id);
+    state.offers = state.offers.filter((o) => o.sponsor_id !== id);
+  },
+  listOffers: async () => delay(state.offers),
+  async saveOffer(input, id) {
+    if (!/^https:\/\//.test(input.url)) throw new Error("offer links must start with https://");
+    const existing = state.offers.find((o) => o.id === id);
+    const o: SponsorOffer = existing
+      ? Object.assign(existing, input)
+      : { id: uid(), status: "active", ...input };
+    if (!existing) state.offers.unshift(o);
+    return delay(o);
+  },
+  async setOfferStatus(id, status) {
+    const o = state.offers.find((x) => x.id === id);
+    if (o) o.status = status;
+  },
+  async deleteOffer(id) {
+    state.offers = state.offers.filter((o) => o.id !== id);
+  },
+  offerStats: async () =>
+    delay(
+      state.offers.map<OfferStat>((o, i) => ({
+        offer_id: o.id,
+        placement: "result",
+        impressions: 240 - i * 40,
+        clicks: 18 - i * 3,
+      })),
+    ),
 };

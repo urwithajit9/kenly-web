@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/auth";
-import { repo, type QuizConfig, type QuizModules } from "@/lib/repo";
+import { repo, type QuizConfig, type QuizModules, type SponsorSources } from "@/lib/repo";
+import { SOURCE_INFO } from "@/lib/modules";
 import { errorText, useAction, useTenantQuery } from "@/lib/use-repo";
 
 const num = (v: string, min: number, max: number) =>
@@ -22,6 +23,7 @@ export function QuizEditor() {
   const [draft, setDraft] = useState({ title: "", description: "", slug: "" });
   const [config, setConfig] = useState<QuizConfig | null>(null);
   const [modules, setModules] = useState<QuizModules | null>(null);
+  const [sources, setSources] = useState<SponsorSources>("own");
   const products = useTenantQuery("products", repo.getProducts);
   useEffect(() => {
     if (!quiz.data) return;
@@ -32,6 +34,7 @@ export function QuizEditor() {
     });
     setConfig(quiz.data.config);
     setModules(quiz.data.modules);
+    setSources(quiz.data.sponsor_sources ?? "own");
   }, [quiz.data]);
   const save = useAction(
     () =>
@@ -44,6 +47,7 @@ export function QuizEditor() {
           slug: draft.slug,
           config: config!,
           ...(modules ? { modules } : {}),
+          sponsor_sources: sources,
         },
         quiz.data!.id,
       ),
@@ -171,6 +175,23 @@ export function QuizEditor() {
             />
           </label>
           <label className="text-sm">
+            Time per question (s, 0 = none)
+            <Input
+              type="number"
+              min={0}
+              max={600}
+              value={config.seconds_per_question ?? 90}
+              aria-describedby="time-help"
+              onChange={(e) =>
+                setConfig({ ...config, seconds_per_question: num(e.target.value, 0, 600) })
+              }
+              className="mt-2"
+            />
+            <span id="time-help" className="mt-1 block text-xs text-muted-foreground">
+              Over-time answers still count, but the attempt cannot earn a badge.
+            </span>
+          </label>
+          <label className="text-sm">
             Retry cooldown (min)
             <Input
               type="number"
@@ -190,6 +211,30 @@ export function QuizEditor() {
             products={products.data ?? ["leads", "skills"]}
             onChange={setModules}
           />
+        )}
+        {modules?.sponsors && (
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold">Where sponsored offers come from</legend>
+            {(Object.keys(SOURCE_INFO) as SponsorSources[]).map((k) => (
+              <label key={k} className="flex min-h-11 items-center gap-3 text-sm">
+                <input
+                  type="radio"
+                  name="sponsor-sources"
+                  className="size-5 accent-primary"
+                  checked={sources === k}
+                  onChange={() => setSources(k)}
+                />
+                {SOURCE_INFO[k]}
+              </label>
+            ))}
+            <p className="text-xs text-muted-foreground">
+              Add your own offers on the{" "}
+              <Link to="/app/sponsors" className="text-accent-text underline">
+                Sponsors
+              </Link>{" "}
+              page. Owners can also allow offers on the verify page and badge image per offer.
+            </p>
+          </fieldset>
         )}
         {save.error && (
           <p role="alert" className="text-sm text-destructive">
