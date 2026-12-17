@@ -1,42 +1,165 @@
 import { useState } from "react";
-import { Plus, Trash2, Upload, ChevronDown } from "lucide-react";
-import { demoQuestions, type QuestionDraft } from "@/lib/demo-data";
-import { parseQuestionImport, requiredPool } from "@/lib/draft-rules";
+import { Plus, Upload } from "lucide-react";
+import { QuestionRow } from "./QuestionRow";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/lib/auth";
+import { repo, type Question } from "@/lib/repo";
+import { detectFormat, parseUpload } from "@/lib/shared/upload";
+import { errorText, useAction, useTenantQuery } from "@/lib/use-repo";
 
 export function Questions({ compact = false }: { compact?: boolean }) {
-  const [questions, setQuestions] = useState<QuestionDraft[]>(demoQuestions);
-  const [errors, setErrors] = useState<string[]>([]);
+  const tenantId = useAuth().workspace!.id;
+  const quiz = useTenantQuery("quiz", repo.getQuiz);
+  const quizId = quiz.data?.id;
+  const questions = useTenantQuery("questions", () => repo.listQuestions(quizId!), !!quizId);
+  const pools = useTenantQuery("pools", () => repo.poolCounts(quizId!), !!quizId);
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
-  function update(id: string, patch: Partial<QuestionDraft>) { setQuestions(prev => prev.map(q => q.id === id ? { ...q, ...patch } : q)); }
+  const [report, setReport] = useState<{ notice: string; errors: string[] }>({
+    notice: "",
+    errors: [],
+  });
+  const [showRetired, setShowRetired] = useState(false);
+  const refresh = ["questions", "pools"];
+  const upsert = useAction(
+    (qs: Parameters<typeof repo.upsertQuestions>[2]) => repo.upsertQuestions(tenantId, quizId!, qs),
+    refresh,
+  );
+  const update = useAction(
+    ({ id, patch }: { id: string; patch: Partial<Question> }) => repo.updateQuestion(id, patch),
+    refresh,
+  );
+  const retire = useAction((id: string) => repo.retireQuestion(id), refresh);
+
+  if (!quizId)
+    return <p className="text-muted-foreground">Save your product and quiz in Setup first.</p>;
+
   async function importFile(file?: File) {
     if (!file) return;
+    const text = await file.text();
+    const parsed = parseUpload(text, detectFormat(file.name, text));
+    const errors = parsed.errors.map((e) => (e.row ? `Row ${e.row}: ${e.message}` : e.message));
+    if (!parsed.questions.length)
+      return setReport({
+        notice: "",
+        errors: errors.length ? errors : ["No questions found in that file."],
+      });
     try {
-      const result = parseQuestionImport(await file.text());
-      const duplicates = result.questions.filter(q => questions.some(old => old.prompt.toLowerCase().trim() === q.prompt.toLowerCase().trim()));
-      const problems = [...result.errors, ...duplicates.map(q => `Duplicate: ${q.prompt}`)]; setErrors(problems);
-      if (problems.length === 0) { setQuestions(prev => [...prev, ...result.questions.map((q, i) => ({ ...q, id: `import-${Date.now()}-${i}` }))]); setNotice(`${result.questions.length} questions imported into this preview.`); }
-    } catch { setErrors(["Could not read that file."]); }
+      const r = await upsert.mutateAsync(parsed.questions);
+      setReport({
+        notice: `${r.inserted} added, ${r.updated} updated.`,
+        errors: [...errors, ...r.errors],
+      });
+    } catch (e) {
+      setReport({ notice: "", errors: [...errors, errorText(e)] });
+    }
   }
-  return <>
-    {!compact && <PageHeading eyebrow="Question bank" title="Questions" description="Review and edit your question pool." />}
-    <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">{[["Foundations", 5], ["Intermediate", 8], ["Advanced", 10]].map(([track, count]) => <div className="border-b border-border py-4" key={track}><p className="text-sm text-muted-foreground">{track} · {count} per session</p><p className="mt-2 font-mono text-xl">{questions.filter(q => q.track === track).length}<span className="text-sm text-muted-foreground"> / {requiredPool(Number(count))} required</span></p></div>)}</div>
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><Button variant="outline" onClick={() => { const id = `draft-${Date.now()}`; setQuestions(prev => [...prev, { id, prompt: "", options: ["", "", ""], correct: 0, explanation: "", track: "Foundations" }]); setExpanded(id); }}><Plus />Add question</Button>
-      <label className="flex tap cursor-pointer items-center gap-2 rounded-md border border-input px-3 text-sm"><Upload className="size-4" aria-hidden />Import JSON<input aria-label="Import questions JSON" type="file" accept=".json,application/json" className="max-w-44 text-xs" onChange={e => void importFile(e.target.files?.[0])} /></label></div>
-    <p className="mb-4 text-xs text-muted-foreground">JSON imports supported in this preview. CSV and Markdown await the platform import contract.</p>
-    <div onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void importFile(e.dataTransfer.files[0]); }}>
-      {errors.length > 0 && <ul role="alert" className="mb-4 space-y-2 border-l-2 border-destructive bg-muted p-4 text-sm">{errors.map((e, i) => <li key={i}>{e}</li>)}</ul>}
-      <ul className="divide-y divide-border border-y border-border">{questions.map((q, i) => <li key={q.id} className="py-4"><div className="flex items-center gap-3"><span className="font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span><Button variant="ghost" className="min-w-0 flex-1 justify-between text-left" aria-expanded={expanded === q.id} onClick={() => setExpanded(expanded === q.id ? null : q.id)}>{q.prompt || "New question"}<ChevronDown /></Button><Button variant="ghost" size="icon" aria-label={`Delete question ${i + 1}`} title="Delete question" onClick={() => setQuestions(prev => prev.filter(x => x.id !== q.id))}><Trash2 /></Button></div>
-        {expanded === q.id && <div className="mt-4 space-y-4 pl-4 sm:pl-10"><label className="block text-sm">Question<Textarea className="mt-2" value={q.prompt} onChange={e => update(q.id, { prompt: e.target.value })} /></label>
-          <fieldset><legend className="mb-2 text-sm">Answers · select the correct option</legend>{q.options.map((option, index) => <div key={index} className="mb-2 flex items-center gap-3"><label className="flex min-h-11 min-w-11 items-center justify-center"><input type="radio" name={`correct-${q.id}`} aria-label={`Option ${index + 1} is correct`} checked={q.correct === index} onChange={() => update(q.id, { correct: index })} className="size-5 accent-primary" /></label><Input aria-label={`Answer ${index + 1}`} value={option} onChange={e => update(q.id, { options: q.options.map((v, j) => j === index ? e.target.value : v) })} /></div>)}</fieldset>
-          <label className="block text-sm">Explanation<Textarea className="mt-2" value={q.explanation} onChange={e => update(q.id, { explanation: e.target.value })} /></label>
-          <label className="flex flex-wrap items-center gap-3 text-sm">Track<select className="tap rounded-md border border-input bg-background px-3" value={q.track} onChange={e => update(q.id, { track: e.target.value })}>{["Foundations", "Intermediate", "Advanced"].map(t => <option key={t}>{t}</option>)}</select></label>
-        </div>}
-      </li>)}</ul>
-    </div><p role="status" className="mt-4 text-sm text-muted-foreground">{notice}</p>
-  </>;
+  async function addBlank() {
+    const r = await upsert.mutateAsync([
+      {
+        external_id: null,
+        level: "Beginner",
+        question_text: `New question ${Date.now().toString(36)}`,
+        options: ["Option A", "Option B"],
+        correct_index: 0,
+        explanation: null,
+        product_hook: null,
+      },
+    ]);
+    if (r.errors.length) setReport({ notice: "", errors: r.errors });
+  }
+
+  const list = (questions.data ?? []).filter((q) => showRetired || q.status === "active");
+  return (
+    <>
+      {!compact && (
+        <PageHeading
+          eyebrow="Question bank"
+          title="Questions"
+          description="Each track needs at least three times the questions it serves, so two attempts differ."
+        />
+      )}
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {(pools.data ?? []).map((p) => (
+          <div className="border-b border-border py-4" key={p.level}>
+            <p className="text-sm text-muted-foreground">
+              {p.level} · {p.required / 3} per attempt
+            </p>
+            <p className={`mt-2 font-mono text-xl ${p.active >= p.required ? "text-success" : ""}`}>
+              {p.active}
+              <span className="text-sm text-muted-foreground"> / {p.required} required</span>
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Button variant="outline" onClick={() => void addBlank()} disabled={upsert.isPending}>
+          <Plus />
+          Add question
+        </Button>
+        <label className="flex tap cursor-pointer items-center gap-2 rounded-md border border-input px-3 text-sm">
+          <Upload className="size-4" aria-hidden />
+          Import JSON, CSV or Markdown
+          <input
+            aria-label="Import questions"
+            type="file"
+            accept=".json,.csv,.md,.markdown,application/json,text/csv,text/markdown"
+            className="max-w-44 text-xs"
+            onChange={(e) => void importFile(e.target.files?.[0])}
+          />
+        </label>
+      </div>
+      <p className="mb-4 text-xs text-muted-foreground">
+        Re-uploading a file with the same ids updates those questions instead of duplicating them.
+        Exact duplicates are rejected.
+      </p>
+      <div
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          void importFile(e.dataTransfer.files[0]);
+        }}
+      >
+        {report.errors.length > 0 && (
+          <ul
+            role="alert"
+            className="mb-4 max-h-60 space-y-1 overflow-auto border-l-2 border-destructive bg-muted p-4 text-sm"
+          >
+            {report.errors.map((e, i) => (
+              <li key={i}>{e}</li>
+            ))}
+          </ul>
+        )}
+        <p role="status" className="mb-3 text-sm text-muted-foreground">
+          {report.notice}
+        </p>
+        <ul className="divide-y divide-border border-y border-border">
+          {list.map((q, i) => (
+            <QuestionRow
+              key={q.id}
+              q={q}
+              index={i}
+              open={expanded === q.id}
+              onToggle={() => setExpanded(expanded === q.id ? null : q.id)}
+              onSave={(patch) => update.mutate({ id: q.id, patch })}
+              onRetire={() => retire.mutate(q.id)}
+            />
+          ))}
+        </ul>
+        {update.error && (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            {errorText(update.error)}
+          </p>
+        )}
+      </div>
+      <label className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+        <input
+          type="checkbox"
+          checked={showRetired}
+          onChange={(e) => setShowRetired(e.target.checked)}
+        />
+        Show retired questions
+      </label>
+    </>
+  );
 }

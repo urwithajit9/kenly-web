@@ -1,26 +1,198 @@
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Save, ExternalLink } from "lucide-react";
+import { ExternalLink, Save } from "lucide-react";
+import { CtaRules } from "./CtaRules";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/lib/auth";
+import { repo, type QuizConfig } from "@/lib/repo";
+import { errorText, useAction, useTenantQuery } from "@/lib/use-repo";
 
-const schema = z.object({ title: z.string().trim().min(1, "A title is required"), description: z.string().trim().min(1, "A description is required"), zeroCta: z.string().trim().min(1, "A score-0 CTA is required") });
+const num = (v: string, min: number, max: number) =>
+  Math.min(max, Math.max(min, Math.round(Number(v) || min)));
+
 export function QuizEditor() {
-  const [notice, setNotice] = useState("");
-  const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { title: "Environment mastery", description: "Test your environment configuration skills.", zeroCta: "Read the getting started guide" } });
-  return <><PageHeading eyebrow="Acme / draft" title="Quiz editor" actions={<Button asChild variant="outline"><Link to="/q/$tenant/$quiz" params={{ tenant: "acme", quiz: "env-mastery" }}><ExternalLink />Preview</Link></Button>} />
-    <form className="max-w-3xl space-y-6" onSubmit={form.handleSubmit(() => setNotice("Draft saved for this preview only."))}>
-      <label className="block text-sm">Quiz title<Input {...form.register("title")} className="mt-2" />{form.formState.errors.title && <span role="alert" className="text-destructive">{form.formState.errors.title.message}</span>}</label>
-      <label className="block text-sm">Description<Textarea {...form.register("description")} className="mt-2" />{form.formState.errors.description && <span role="alert" className="text-destructive">{form.formState.errors.description.message}</span>}</label>
-      <div className="grid gap-5 border-y border-border py-6 sm:grid-cols-2"><label className="text-sm">Track<select className="tap mt-2 w-full rounded-md border border-input bg-background px-3"><option>Intermediate · 8 questions</option><option>Foundations · 5 questions</option><option>Advanced · 10 questions</option></select></label><div><p className="text-sm">Badge threshold</p><p className="mt-3 text-sm text-muted-foreground">Set by the platform; not available yet.</p></div></div>
-      <h2 className="text-xl font-semibold">Score-band actions</h2><label className="block text-sm">Score-0 CTA<Input {...form.register("zeroCta")} className="mt-2" />{form.formState.errors.zeroCta && <span role="alert" className="text-destructive">{form.formState.errors.zeroCta.message}</span>}</label>
-      <label className="block text-sm">CTA type<select className="tap mt-2 w-full rounded-md border border-input bg-background px-3"><option>Link</option><option>Command</option><option>Signup</option></select></label>
-      <Button type="submit"><Save />Save preview draft</Button><p role="status" className="text-sm text-muted-foreground">{notice}</p>
-    </form>
-  </>;
+  const { workspace } = useAuth();
+  const tenantId = workspace!.id;
+  const quiz = useTenantQuery("quiz", repo.getQuiz);
+  const rules = useTenantQuery("cta", () => repo.listCtaRules(quiz.data!.id), !!quiz.data);
+  const [draft, setDraft] = useState({ title: "", description: "", slug: "" });
+  const [config, setConfig] = useState<QuizConfig | null>(null);
+  useEffect(() => {
+    if (!quiz.data) return;
+    setDraft({
+      title: quiz.data.title,
+      description: quiz.data.description ?? "",
+      slug: quiz.data.slug,
+    });
+    setConfig(quiz.data.config);
+  }, [quiz.data]);
+  const save = useAction(
+    () =>
+      repo.saveQuiz(
+        tenantId,
+        quiz.data!.product_id,
+        {
+          title: draft.title.trim(),
+          description: draft.description.trim() || null,
+          slug: draft.slug,
+          config: config!,
+        },
+        quiz.data!.id,
+      ),
+    ["quiz", "pools"],
+  );
+
+  if (quiz.isLoading)
+    return (
+      <p role="status" className="text-muted-foreground">
+        Loading…
+      </p>
+    );
+  if (!quiz.data || !config)
+    return (
+      <>
+        <PageHeading title="Quiz editor" />
+        <p className="text-muted-foreground">
+          Create your product and quiz in{" "}
+          <Link to="/app" className="text-accent-text underline">
+            Setup
+          </Link>{" "}
+          first.
+        </p>
+      </>
+    );
+  const live = quiz.data.status === "published";
+
+  return (
+    <>
+      <PageHeading
+        eyebrow={`${workspace!.name} / ${quiz.data.status}`}
+        title="Quiz editor"
+        actions={
+          live ? (
+            <Button asChild variant="outline">
+              <Link
+                to="/q/$tenant/$quiz"
+                params={{ tenant: workspace!.slug, quiz: quiz.data.slug }}
+              >
+                <ExternalLink />
+                Open live quiz
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
+      <form
+        className="max-w-3xl space-y-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate(undefined);
+        }}
+      >
+        <label className="block text-sm">
+          Quiz title
+          <Input
+            value={draft.title}
+            required
+            maxLength={120}
+            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+            className="mt-2"
+          />
+        </label>
+        <label className="block text-sm">
+          Description
+          <Textarea
+            value={draft.description}
+            maxLength={500}
+            onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+            className="mt-2"
+          />
+        </label>
+        <label className="block text-sm">
+          Address
+          <Input
+            value={draft.slug}
+            required
+            pattern="[a-z0-9][a-z0-9\-]{1,62}"
+            onChange={(e) => setDraft({ ...draft, slug: e.target.value.toLowerCase() })}
+            className="mt-2 font-mono"
+          />
+          {live && (
+            <span className="mt-1 block text-xs text-muted-foreground">
+              Changing the address of a live quiz breaks links already shared.
+            </span>
+          )}
+        </label>
+        <fieldset className="grid gap-5 border-y border-border py-6 sm:grid-cols-3">
+          <legend className="sr-only">Tracks</legend>
+          {(["beginner", "expert", "master"] as const).map((k) => (
+            <label key={k} className="text-sm capitalize">
+              {k} questions per attempt
+              <Input
+                type="number"
+                min={3}
+                max={20}
+                value={config[k]}
+                onChange={(e) => setConfig({ ...config, [k]: num(e.target.value, 3, 20) })}
+                className="mt-2"
+              />
+            </label>
+          ))}
+          <label className="text-sm">
+            Pass mark (%)
+            <Input
+              type="number"
+              min={50}
+              max={100}
+              value={config.pass_mark}
+              onChange={(e) => setConfig({ ...config, pass_mark: num(e.target.value, 50, 100) })}
+              className="mt-2"
+            />
+          </label>
+          <label className="text-sm">
+            Fast-answer floor (s)
+            <Input
+              type="number"
+              min={1}
+              max={30}
+              value={config.min_seconds_per_question}
+              onChange={(e) =>
+                setConfig({ ...config, min_seconds_per_question: num(e.target.value, 1, 30) })
+              }
+              className="mt-2"
+            />
+          </label>
+          <label className="text-sm">
+            Retry cooldown (min)
+            <Input
+              type="number"
+              min={0}
+              max={1440}
+              value={config.cooldown_minutes}
+              onChange={(e) =>
+                setConfig({ ...config, cooldown_minutes: num(e.target.value, 0, 1440) })
+              }
+              className="mt-2"
+            />
+          </label>
+        </fieldset>
+        {save.error && (
+          <p role="alert" className="text-sm text-destructive">
+            {errorText(save.error)}
+          </p>
+        )}
+        <Button type="submit" disabled={save.isPending}>
+          <Save />
+          Save quiz
+        </Button>
+        <span role="status" className="ml-3 text-sm text-muted-foreground">
+          {save.isSuccess ? "Saved." : ""}
+        </span>
+      </form>
+      <CtaRules tenantId={tenantId} quizId={quiz.data.id} rules={rules.data ?? []} />
+    </>
+  );
 }

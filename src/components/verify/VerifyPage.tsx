@@ -1,23 +1,177 @@
 import { useState } from "react";
-import { ShieldCheck, ShieldX, Lock, CircleHelp } from "lucide-react";
+import { CircleHelp, Lock, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { DemoNotice, PageHeading } from "@/components/layout/PageHeading";
+import { PageHeading } from "@/components/layout/PageHeading";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { CopyCode } from "@/components/ui/CopyCode";
-import { BadgePreview } from "@/components/brand/BadgePreview";
 import { ScoreRing } from "@/components/brand/ScoreRing";
+import { api, unwrap, type VerifyResponse } from "@/lib/api";
+import { env } from "@/lib/env";
 
-export function VerifyPage({ code }: { code: string }) {
-  const state = code === "demo-valid" ? "valid" : code === "demo-revoked" ? "revoked" : code === "demo-private" ? "private" : "unknown";
-  const [report, setReport] = useState(false);
-  const Icon = state === "valid" ? ShieldCheck : state === "revoked" ? ShieldX : state === "private" ? Lock : CircleHelp;
-  const title = { valid: "Verified achievement", revoked: "Certificate revoked", private: "Private certificate", unknown: "Certificate not found" }[state];
-  return <PublicLayout><div className="mx-auto max-w-5xl px-4 py-12">
-    <DemoNotice>Verification preview. Only demo-valid, demo-revoked and demo-private are sample codes; other codes aren’t checked against live records.</DemoNotice>
-    <PageHeading eyebrow="Certificate verification" title={title} />
-    <div className="mb-8 flex items-center gap-3 border-y border-border py-4"><Icon className={`size-6 ${state === "valid" ? "text-success" : "text-muted-foreground"}`} aria-hidden /><p>{state === "valid" ? "Valid sample certificate" : state === "revoked" ? "This sample certificate is no longer valid." : state === "private" ? "The holder has chosen not to share their details." : "Live verification is not connected. This code cannot be confirmed."}</p></div>
-    {(state === "valid" || state === "revoked") && <div className="grid gap-10 md:grid-cols-2"><div><div className="flex flex-wrap items-center gap-6"><ScoreRing score={88} /><div><h2 className="text-2xl font-semibold">Jamie Park</h2><p className="mt-2 text-muted-foreground">Acme · Environment mastery</p></div></div><dl className="mt-8 grid grid-cols-2 gap-6">{[["Track", "Intermediate"], ["Questions", "8"], ["Issued", "29 October 2026"], ["Tenant", "acme"], ["Certificate code", code]].map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 break-all font-mono text-sm">{v}</dd></div>)}</dl></div><div>{state === "valid" && <BadgePreview />}</div></div>}
-    {state === "valid" && <section className="mt-10"><h2 className="mb-4 font-semibold">README badge</h2><CopyCode label="Sample README markdown" code={`[![DevProof badge](https://api.devproof.dev/v1/verify/${code}/badge.png)](https://devproof.dev/verify/${code})`} /><Button className="mt-4" disabled>Share to LinkedIn (demo)</Button></section>}
-    <Button variant="ghost" className="mt-6" onClick={() => setReport(true)}>Report a certificate</Button>{report && <p role="status" className="mt-2 text-sm text-muted-foreground">Reporting is unavailable until the platform API is connected. No report was sent.</p>}
-  </div></PublicLayout>;
+const COPY = {
+  valid: [ShieldCheck, "Valid badge", "This record matches what DevProof issued."],
+  revoked: [ShieldX, "Badge revoked", "This badge is no longer valid."],
+  private: [Lock, "Private badge", "The holder has chosen not to share the details."],
+  unknown: [CircleHelp, "Badge not found", "No badge uses this code."],
+  altered: [
+    ShieldAlert,
+    "Record altered",
+    "This record no longer matches its signature, so it cannot be trusted.",
+  ],
+} as const;
+
+function beacon(code: string, channel: string) {
+  try {
+    navigator.sendBeacon?.(
+      `${env.apiUrl}/v1/beacons`,
+      new Blob([JSON.stringify({ name: "cert_share", code, props: { channel } })], {
+        type: "text/plain",
+      }),
+    );
+  } catch {
+    /* never block sharing */
+  }
+}
+
+export function VerifyPage({ code, data }: { code: string; data: VerifyResponse | null }) {
+  const state = data?.state ?? "unknown";
+  const [Icon, title, line] = COPY[state];
+  const [reporting, setReporting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [reported, setReported] = useState("");
+  const pageUrl = `${env.webUrl}/verify/${code}`;
+  const image = `${env.apiUrl}/v1/verify/${code}/badge.png`;
+  async function report(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await unwrap(
+        api.POST("/v1/verify/{code}/report", { params: { path: { code } }, body: { reason } }),
+      );
+      setReported("Thanks. The report was sent to moderation.");
+      setReporting(false);
+    } catch (x) {
+      setReported((x as Error).message);
+    }
+  }
+  return (
+    <PublicLayout>
+      <div className="mx-auto max-w-5xl px-4 py-12">
+        <PageHeading eyebrow="Badge verification" title={title} />
+        {!data && (
+          <p role="alert" className="mb-6 text-sm text-muted-foreground">
+            Verification is unavailable right now. Try again shortly.
+          </p>
+        )}
+        <div className="mb-8 flex items-center gap-3 border-y border-border py-4">
+          <Icon
+            className={`size-6 ${state === "valid" ? "text-success" : state === "altered" || state === "revoked" ? "text-destructive" : "text-muted-foreground"}`}
+            aria-hidden
+          />
+          <p>
+            {line}
+            {state === "revoked" && data?.revoked_reason ? ` Reason: ${data.revoked_reason}` : ""}
+          </p>
+        </div>
+        {data && (state === "valid" || state === "revoked" || state === "altered") && (
+          <div className="grid gap-10 md:grid-cols-2">
+            <div>
+              <div className="flex flex-wrap items-center gap-6">
+                <ScoreRing score={data.score_pct ?? 0} />
+                <div>
+                  <h2 className="text-2xl font-semibold">{data.display_name}</h2>
+                  <p className="mt-2 text-muted-foreground">
+                    Passed the {data.track} track of {data.quiz_title}
+                  </p>
+                </div>
+              </div>
+              <dl className="mt-8 grid grid-cols-2 gap-6">
+                {[
+                  ["Product", data.product_name],
+                  ["Questions", String(data.total_questions)],
+                  [
+                    "Issued",
+                    data.issued_at
+                      ? new Date(data.issued_at).toLocaleDateString(undefined, {
+                          dateStyle: "long",
+                        })
+                      : "",
+                  ],
+                  ["Assessment by", data.tenant_name],
+                  ["Badge code", code],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-xs text-muted-foreground">{k}</dt>
+                    <dd className="mt-1 break-all font-mono text-sm">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-6 text-xs text-muted-foreground">
+                Scored on the DevProof server from a pool of questions. Not a certification or a
+                proctored exam.
+              </p>
+            </div>
+            <div>
+              {state === "valid" && (
+                <img
+                  src={image}
+                  alt={`Badge image for ${data.display_name}`}
+                  width={1200}
+                  height={630}
+                  className="w-full rounded-lg border border-border"
+                />
+              )}
+            </div>
+          </div>
+        )}
+        {state === "valid" && (
+          <section className="mt-10 space-y-4">
+            <h2 className="font-semibold">Share</h2>
+            <CopyCode
+              label="README badge markdown"
+              code={`[![DevProof: ${data!.track} track, ${data!.score_pct}%](${image})](${pageUrl})`}
+            />
+            <Button asChild onClick={() => beacon(code, "linkedin")}>
+              <a
+                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(pageUrl)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Share to LinkedIn
+              </a>
+            </Button>
+          </section>
+        )}
+        {data && state !== "unknown" && (
+          <div className="mt-8">
+            {!reporting ? (
+              <Button variant="ghost" onClick={() => setReporting(true)}>
+                Report this badge
+              </Button>
+            ) : (
+              <form onSubmit={report} className="max-w-lg space-y-3">
+                <label className="block text-sm">
+                  What is wrong?
+                  <Textarea
+                    required
+                    minLength={3}
+                    maxLength={500}
+                    className="mt-2"
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </label>
+                <Button type="submit" size="sm">
+                  Send report
+                </Button>
+              </form>
+            )}
+            <p role="status" className="mt-2 text-sm text-muted-foreground">
+              {reported}
+            </p>
+          </div>
+        )}
+      </div>
+    </PublicLayout>
+  );
 }

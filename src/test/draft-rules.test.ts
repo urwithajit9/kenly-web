@@ -1,18 +1,61 @@
 import { describe, expect, it } from "vitest";
-import { canList, canPublish, parseQuestionImport, requiredPool } from "@/lib/draft-rules";
+import {
+  canList,
+  canPublish,
+  needsReview,
+  productSchema,
+  requiredPool,
+  splitOrigins,
+} from "@/lib/draft-rules";
+import { parseUpload } from "@/lib/shared/upload";
 
 describe("Scope rules", () => {
-  it("requires 15 questions for a 5-question session", () => expect(requiredPool(5)).toBe(15));
-  it("requires 24 questions for an 8-question session", () => expect(requiredPool(8)).toBe(24));
-  it("requires 30 questions for a 10-question session", () => expect(requiredPool(10)).toBe(30));
-  it("requires a platform publish check", () => { expect(canPublish(false, "Read docs")).toBe(false); expect(canPublish(true, "Read docs")).toBe(true); });
-  it("requires a score-0 CTA", () => expect(canPublish(true, " ")).toBe(false));
-  it("requires verified domain ownership for directory listing", () => { expect(canList(false)).toBe(false); expect(canList(true)).toBe(true); });
-  it("flags duplicate questions", () => {
-    const q = { prompt: "Where are secrets?", options: ["Manager", "Source"], correct: 0, explanation: "Use a manager", track: "Intermediate" };
-    expect(parseQuestionImport(JSON.stringify([q, q])).errors).toEqual(["Row 2: duplicate question"]);
+  it("requires three times the served questions", () => {
+    expect([5, 8, 10].map(requiredPool)).toEqual([15, 24, 30]);
   });
-  it("flags a row whose correct answer does not exist", () => {
-    expect(parseQuestionImport(JSON.stringify([{ prompt: "Q", options: ["A", "B"], correct: 3, explanation: "E", track: "T" }])).errors).toHaveLength(1);
+  it("publishes only with full pools and a score-0 CTA", () => {
+    expect(canPublish(false, true)).toBe(false);
+    expect(canPublish(true, false)).toBe(false);
+    expect(canPublish(true, true)).toBe(true);
+  });
+  it("lists only published quizzes on a verified domain", () => {
+    expect(canList(true, false)).toBe(false);
+    expect(canList(false, true)).toBe(false);
+    expect(canList(true, true)).toBe(true);
+  });
+  it("flags questions that are too easy or too hard after 30 serves", () => {
+    expect(needsReview(29, 29)).toBe(false);
+    expect(needsReview(40, 39)).toBe(true);
+    expect(needsReview(40, 7)).toBe(true);
+    expect(needsReview(40, 25)).toBe(false);
+  });
+  it("validates product origins", () => {
+    const base = {
+      name: "A",
+      target_url: "https://a.dev",
+      domain: "a.dev",
+      brand_color: "#4F46E5",
+      quiz_title: "Q",
+      quiz_slug: "q-1",
+    };
+    expect(
+      productSchema.safeParse({ ...base, origins: "https://docs.a.dev, http://localhost:3000" })
+        .success,
+    ).toBe(true);
+    expect(productSchema.safeParse({ ...base, origins: "https://docs.a.dev/path" }).success).toBe(
+      false,
+    );
+    expect(splitOrigins("a,\n b ,")).toEqual(["a", "b"]);
+  });
+  it("uses the platform's upload parser for duplicates", () => {
+    const q = {
+      level: "Expert",
+      question: "Where are secrets?",
+      options: ["Manager", "Source"],
+      correct_index: 0,
+    };
+    expect(parseUpload(JSON.stringify([q, q]), "json").errors[0]?.message).toMatch(
+      /duplicate of row 1/,
+    );
   });
 });

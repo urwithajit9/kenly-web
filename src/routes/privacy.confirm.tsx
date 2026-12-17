@@ -7,4 +7,6 @@ export const Route = createFileRoute("/privacy/confirm")({
   component: Page,
 });
 
-function Page() { return <ConfirmRequest />; }
+function Page() {
+  return <ConfirmRequest />;
+}

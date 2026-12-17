@@ -1,0 +1,283 @@
+// In-memory stand-in for the backend, used when Supabase is not configured. Nothing leaves
+// the browser and everything resets on reload.
+import { normaliseText } from "@/lib/shared/upload";
+import { demoLeads, demoQuestions } from "@/lib/demo-data";
+import type { ApiKey, CtaRule, Lead, Product, Question, Quiz, Repo, Webhook } from "./types";
+
+const TENANT = "demo-tenant";
+const uid = () => globalThis.crypto?.randomUUID?.() ?? `id-${Math.random().toString(36).slice(2)}`;
+const now = () => new Date().toISOString();
+const delay = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(v)), 30));
+
+const state = {
+  workspaces: [{ id: TENANT, name: "Acme (demo)", slug: "acme", role: "owner" as const }],
+  product: {
+    id: "demo-product",
+    name: "Acme Env",
+    target_url: "https://acme.example.com/docs",
+    domain: "acme.example.com",
+    domain_token: "devproof-verify=demo0123456789abcdef",
+    domain_verified_at: null,
+    brand_color: "#4F46E5",
+    logo_url: null,
+    allowed_origins: ["https://acme.example.com"],
+  } as Product | null,
+  quiz: {
+    id: "demo-quiz",
+    product_id: "demo-product",
+    title: "Env Mastery",
+    description: "How well do you know environment files?",
+    slug: "env-mastery",
+    status: "draft",
+    directory_status: "unlisted",
+    config: {
+      beginner: 5,
+      expert: 8,
+      master: 10,
+      pass_mark: 80,
+      min_seconds_per_question: 2,
+      cooldown_minutes: 10,
+    },
+  } as Quiz | null,
+  rules: [
+    {
+      id: uid(),
+      min_score: 0,
+      headline: "Start with the fundamentals",
+      body: null,
+      cta_type: "link",
+      cta_label: "Read the docs",
+      cta_value: "https://acme.example.com/docs",
+    },
+    {
+      id: uid(),
+      min_score: 60,
+      headline: "See what else it can do",
+      body: null,
+      cta_type: "link",
+      cta_label: "Explore features",
+      cta_value: "https://acme.example.com/features",
+    },
+    {
+      id: uid(),
+      min_score: 80,
+      headline: "Ready for a real project",
+      body: null,
+      cta_type: "command",
+      cta_label: "Install",
+      cta_value: "npm install acme-env",
+    },
+  ] as CtaRule[],
+  questions: demoQuestions.map((q) => ({
+    id: q.id,
+    external_id: q.id,
+    level: q.level,
+    question_text: q.prompt,
+    options: q.options,
+    correct_index: q.correct,
+    explanation: q.explanation,
+    product_hook: null,
+    status: "active",
+  })) as Question[],
+  leads: demoLeads.map((l, i) => ({
+    id: `lead-${i}`,
+    email: l.email,
+    name: l.name,
+    consent_text_version: l.consentVersion,
+    consent_at: l.consentDate,
+    created_at: l.consentDate,
+    track: l.track,
+    score_pct: l.score,
+  })) as Lead[],
+  keys: [] as ApiKey[],
+  hooks: [] as Webhook[],
+  consent: {
+    consent_text: "Share my email with {tenant} so they can contact me about {product}.",
+    consent_text_version: "2026-12-17",
+  },
+};
+
+function pool() {
+  const c = state.quiz!.config;
+  return (["Beginner", "Expert", "Master"] as const).map((level) => ({
+    level,
+    active: state.questions.filter((q) => q.level === level && q.status === "active").length,
+    required: (level === "Beginner" ? c.beginner : level === "Expert" ? c.expert : c.master) * 3,
+  }));
+}
+
+export const demoRepo: Repo = {
+  demo: true,
+  listWorkspaces: () => delay(state.workspaces),
+  async createWorkspace(name, slug) {
+    const id = uid();
+    state.workspaces.push({ id, name, slug, role: "owner" });
+    return id;
+  },
+  getProduct: () => delay(state.product),
+  async saveProduct(_t, input) {
+    state.product = {
+      ...(state.product ?? {
+        id: uid(),
+        domain_token: "devproof-verify=demo",
+        domain_verified_at: null,
+        logo_url: null,
+      }),
+      ...input,
+    } as Product;
+    return delay(state.product);
+  },
+  async verifyDomain() {
+    return { verified: false, method: null, token: state.product?.domain_token ?? "" };
+  },
+  getQuiz: () => delay(state.quiz),
+  async saveQuiz(_t, productId, input) {
+    state.quiz = {
+      ...(state.quiz ?? { id: uid(), status: "draft", directory_status: "unlisted" }),
+      ...input,
+      product_id: productId,
+    } as Quiz;
+    return delay(state.quiz);
+  },
+  async publishQuiz() {
+    const short = pool().filter((p) => p.active < p.required);
+    if (short.length)
+      throw new Error(
+        `question pools too small: ${short.map((p) => `${p.level} ${p.active}/${p.required}`).join(", ")}`,
+      );
+    if (!state.rules.some((r) => r.min_score === 0))
+      throw new Error("a call to action for score 0 is required");
+    state.quiz!.status = "published";
+  },
+  async requestListing() {
+    if (state.quiz?.status !== "published") throw new Error("publish the quiz first");
+    if (!state.product?.domain_verified_at) throw new Error("verify the product domain first");
+    state.quiz.directory_status = "pending";
+  },
+  poolCounts: async () => delay(pool()),
+  listCtaRules: () => delay([...state.rules].sort((a, b) => a.min_score - b.min_score)),
+  async saveCtaRule(_t, _q, rule) {
+    const i = state.rules.findIndex((r) => r.id === rule.id);
+    if (i >= 0) state.rules[i] = { ...state.rules[i]!, ...rule };
+    else state.rules.push({ ...rule, id: uid() });
+  },
+  async deleteCtaRule(id) {
+    state.rules = state.rules.filter((r) => r.id !== id);
+  },
+  listQuestions: () => delay(state.questions),
+  async upsertQuestions(_t, _q, questions) {
+    const errors: string[] = [];
+    let inserted = 0;
+    let updated = 0;
+    for (const q of questions) {
+      const match = q.external_id
+        ? state.questions.find((x) => x.external_id === q.external_id)
+        : undefined;
+      const dupe = state.questions.find(
+        (x) =>
+          x.status === "active" &&
+          normaliseText(x.question_text) === normaliseText(q.question_text),
+      );
+      if (dupe && dupe.id !== match?.id) {
+        errors.push(`Already in the pool: "${q.question_text.slice(0, 60)}"`);
+        continue;
+      }
+      if (match) {
+        Object.assign(match, q, { status: "active" });
+        updated++;
+      } else {
+        state.questions.push({ ...q, id: uid(), status: "active" });
+        inserted++;
+      }
+    }
+    return { inserted, updated, errors };
+  },
+  async updateQuestion(id, patch) {
+    Object.assign(state.questions.find((q) => q.id === id) ?? {}, patch);
+  },
+  async retireQuestion(id) {
+    const q = state.questions.find((x) => x.id === id);
+    if (q) q.status = "retired";
+  },
+  listLeads: () => delay(state.leads),
+  async deleteLead(id) {
+    state.leads = state.leads.filter((l) => l.id !== id);
+  },
+  async analytics(_t, days) {
+    const out = Array.from({ length: days }, (_, i) => {
+      const d = new Date(Date.now() - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10);
+      const views = 30 + ((i * 17) % 23);
+      const starts = Math.round(views * 0.5);
+      const completes = Math.round(starts * 0.7);
+      return {
+        day: d,
+        views,
+        starts,
+        completes,
+        passes: Math.round(completes * 0.6),
+        cta_clicks: Math.round(completes * 0.12),
+        leads: Math.round(completes * 0.18),
+      };
+    });
+    return delay({
+      days: out,
+      questions: state.questions.slice(0, 6).map((q, i) => ({
+        question_id: q.id,
+        question_text: q.question_text,
+        served: 40 + i * 7,
+        correct: [38, 30, 8, 25, 20, 33][i] ?? 20,
+        median_ms: 9000 + i * 3000,
+      })),
+      attribution: [
+        { origin_host: "acme.example.com", sessions: 412 },
+        { origin_host: "devproof.dev (hosted)", sessions: 133 },
+        { origin_host: "blog.acme.example.com", sessions: 41 },
+      ],
+    });
+  },
+  listMembers: () =>
+    delay([{ user_id: "demo-user", role: "owner" as const, email: "owner@acme.example.com" }]),
+  async addMember() {
+    throw new Error("Adding members needs a live workspace");
+  },
+  listApiKeys: () => delay(state.keys),
+  async createApiKey(_t, name) {
+    const key = `dpk_demo${Math.random().toString(36).slice(2, 14)}`;
+    state.keys.unshift({
+      id: uid(),
+      name,
+      key_prefix: key.slice(0, 12),
+      last_used_at: null,
+      revoked_at: null,
+      created_at: now(),
+    });
+    return key;
+  },
+  async revokeApiKey(id) {
+    const k = state.keys.find((x) => x.id === id);
+    if (k) k.revoked_at = now();
+  },
+  listWebhooks: () => delay(state.hooks),
+  async createWebhook(_t, url) {
+    state.hooks.push({
+      id: uid(),
+      url,
+      secret: "whsec_demo",
+      event_names: ["lead.created", "certificate.issued"],
+      active: true,
+    });
+  },
+  async deleteWebhook(id) {
+    state.hooks = state.hooks.filter((h) => h.id !== id);
+  },
+  testWebhook: async () => 0,
+  getConsent: () => delay(state.consent),
+  async saveConsent(_t, text) {
+    state.consent = {
+      consent_text: text,
+      consent_text_version: now().slice(0, 19).replace("T", " "),
+    };
+    return delay(state.consent);
+  },
+  usage: async () => ({ used: 586, ceiling: 10_000 }),
+};

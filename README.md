@@ -1,29 +1,18 @@
-# Welcome to your Lovable project
+# devproof-web
 
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+The DevProof web app: TanStack Start (React, SSR on Cloudflare Workers), Tailwind, shadcn/ui.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+cp .env.example .env.local        # point at a local or staging API
+bun run dev                       # http://localhost:8080
+bun run test && bun run test:budgets
 ```
 
-## Built with
+For a fully local setup run the API from devproof-platform
+(`pnpm --filter @devproof/api dev:node`, which also serves the widget at `/widget.js`) and set
+`VITE_API_URL=http://localhost:8787` and `VITE_WIDGET_URL=http://localhost:8787/widget.js`.
+`e2e/pages_smoke.py` then checks every page with Playwright and axe.
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+Deploy: `bun run build` produces a Cloudflare Worker in `.output/` (`npx nitro deploy --prebuilt`
+or `wrangler deploy` from `.output/server`). See AGENTS.md for project rules.

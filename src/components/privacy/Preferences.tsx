@@ -1,14 +1,26 @@
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { api, unwrap } from "@/lib/api";
 import { Link } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { DemoNotice, PageHeading } from "@/components/layout/PageHeading";
+import { PageHeading } from "@/components/layout/PageHeading";
 import { Button } from "@/components/ui/button";
-import { CONSENT_DATE, CONSENT_VERSION, DEFAULT_CONSENT } from "@/lib/consent-rules";
 
 export function Preferences() {
-  const [consent, setConsent] = useState(DEFAULT_CONSENT);
   const [cleared, setCleared] = useState(false);
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState("");
+  async function request(kind: "delete" | "export") {
+    try {
+      await unwrap(api.POST("/v1/privacy/requests", { body: { email, kind } }));
+      setSent(
+        `If ${email} is in any product's leads, a confirmation link is on its way. It expires in 24 hours.`,
+      );
+    } catch (e) {
+      setSent((e as Error).message);
+    }
+  }
   function clearLocalData() {
     try {
       localStorage.removeItem("dp-theme");
@@ -20,49 +32,72 @@ export function Preferences() {
   return (
     <PublicLayout>
       <div className="mx-auto max-w-2xl px-4 py-12">
-        <PageHeading eyebrow="Privacy" title="Privacy preferences" description="DevProof sets no cookies and uses no third-party trackers." />
-        <DemoNotice>Preferences are not saved to a live account in this preview.</DemoNotice>
-
+        <PageHeading
+          eyebrow="Privacy"
+          title="Privacy preferences"
+          description="DevProof sets no cookies and uses no third-party trackers."
+        />
         <section className="border-y border-border py-6">
           <h2 className="font-semibold">Lead consent</h2>
           <p className="mt-3 text-sm text-muted-foreground">
-            Quiz takers choose whether a product may contact them. Consent is always unticked by default and is recorded with a version and a date.
+            A product sees your email only if you tick its consent box after a quiz. The box always
+            starts unticked, names the product, and is recorded with the text version and the time.
           </p>
-          <label className="mt-4 flex min-h-11 items-center gap-3 text-sm">
-            <input type="checkbox" className="size-5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-            Allow products to contact me about my quiz results
-          </label>
-          <p className="mt-2 font-mono text-xs text-muted-foreground">
-            Consent text {CONSENT_VERSION} · {CONSENT_DATE}
-          </p>
-          <Button className="mt-5" disabled>
-            Save preferences
-          </Button>
-          <p className="mt-3 text-xs text-muted-foreground">Saving becomes available when the privacy service is connected.</p>
         </section>
 
         <section className="border-b border-border py-6">
           <h2 className="font-semibold">Your data</h2>
           <p className="mt-3 text-sm text-muted-foreground">
-            You can request an export or deletion of your data. Every request is confirmed by email before anything changes.
+            Request an export or deletion of the leads stored under your email. We email a link to
+            confirm before anything changes.
           </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button variant="outline" disabled>
-              Request data export
-            </Button>
-            <Button variant="outline" disabled>
-              Request deletion
-            </Button>
-          </div>
+          <form className="mt-5 space-y-3" onSubmit={(e) => e.preventDefault()}>
+            <label className="block text-sm">
+              Email
+              <Input
+                type="email"
+                required
+                className="mt-2"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                variant="outline"
+                type="submit"
+                disabled={!email}
+                onClick={() => void request("export")}
+              >
+                Request data export
+              </Button>
+              <Button
+                variant="outline"
+                type="submit"
+                disabled={!email}
+                onClick={() => void request("delete")}
+              >
+                Request deletion
+              </Button>
+            </div>
+          </form>
+          <p role="status" className="mt-3 text-sm text-muted-foreground">
+            {sent}
+          </p>
           <p className="mt-3 text-xs text-muted-foreground">
-            Already have a confirmation link? <Button asChild variant="link" className="h-auto p-0 text-xs"><Link to="/privacy/confirm">Confirm a privacy request</Link></Button>
+            Badges are managed from the private link you saved when you claimed them. Already have a
+            confirmation link?{" "}
+            <Button asChild variant="link" className="h-auto p-0 text-xs">
+              <Link to="/privacy/confirm">Confirm a privacy request</Link>
+            </Button>
           </p>
         </section>
 
         <section className="py-6">
           <h2 className="font-semibold">Local data on this device</h2>
           <p className="mt-3 text-sm text-muted-foreground">
-            The only thing stored on this device is your theme choice, kept in local storage. Clearing it resets the theme to the dark default.
+            The only thing stored on this device is your theme choice, kept in local storage.
+            Clearing it resets the theme to the dark default.
           </p>
           <Button variant="outline" className="mt-5" onClick={clearLocalData}>
             <Trash2 />

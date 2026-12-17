@@ -1,34 +1,276 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { ArrowLeft, ArrowRight, Check, Circle } from "lucide-react";
-import { productSchema, canPublish } from "@/lib/draft-rules";
+import { Link } from "@tanstack/react-router";
+import {
+  productSchema,
+  splitOrigins,
+  canPublish,
+  canList,
+  type ProductForm,
+} from "@/lib/draft-rules";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { CopyCode } from "@/components/ui/CopyCode";
+import { DomainProof } from "./DomainProof";
 import { Questions } from "./Questions";
+import { SetupIntegration } from "./SetupIntegration";
+import { useAuth } from "@/lib/auth";
+import { env } from "@/lib/env";
+import { repo } from "@/lib/repo";
+import { DEFAULT_QUIZ_CONFIG } from "@/lib/shared/limits";
+import { errorText, useAction, useTenantQuery } from "@/lib/use-repo";
 
 const steps = ["Product", "Questions", "Integration", "Launch"];
+const fields: [keyof ProductForm, string, string?][] = [
+  ["name", "Product name"],
+  ["target_url", "Product URL", "https://docs.example.com"],
+  ["domain", "Domain to prove", "example.com"],
+  ["brand_color", "Brand colour", "#4F46E5"],
+  ["quiz_title", "Quiz title"],
+  ["quiz_slug", "Quiz address"],
+];
+
 export function SetupWizard() {
+  const { workspace } = useAuth();
+  const tenantId = workspace!.id;
   const [step, setStep] = useState(0);
-  const [saved, setSaved] = useState(false);
-  const form = useForm<z.infer<typeof productSchema>>({ resolver: zodResolver(productSchema), defaultValues: { name: "Acme", url: "https://example.com", domain: "example.com", origins: "https://example.com", zeroCta: "Read the getting started guide" } });
-  const values = form.watch();
-  const previewAllowed = values.origins.split(/\s*,\s*|\n/).includes("https://devproof.dev");
-  return <><PageHeading eyebrow="Workspace / onboarding" title="Set up your product" description="Prepare your quiz, integration and launch checklist." />
-    <ol className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">{steps.map((s, i) => <li key={s} className={`flex items-center gap-3 border-b-2 py-4 ${i === step ? "border-primary text-accent-text" : "border-border text-muted-foreground"}`}><span className="font-mono text-sm">0{i + 1}</span><span className="text-sm font-medium">{s}</span></li>)}</ol>
-    {step === 0 && <form onSubmit={form.handleSubmit(() => { setSaved(true); setStep(1); })} className="max-w-3xl space-y-6">
-      <h2 className="text-xl font-semibold">Product details</h2><div className="grid gap-5 sm:grid-cols-2">{[["name", "Product name"], ["url", "Product URL"], ["domain", "Domain"], ["origins", "Allowed origins"]].map(([name, label]) => { const key = name as keyof z.infer<typeof productSchema>; return <label key={name} className="block text-sm">{label}<Input className="mt-2" {...form.register(key)} aria-invalid={!!form.formState.errors[key]} />{form.formState.errors[key] && <span role="alert" className="mt-1 block text-destructive">{form.formState.errors[key]?.message}</span>}</label>; })}</div>
-      <div className="border-y border-border py-5"><h3 className="font-semibold">Brand</h3><div className="mt-4 flex flex-wrap items-center gap-5"><fieldset><legend className="mb-2 text-sm">Brand colour</legend><div className="flex gap-2"><Button type="button" size="icon" aria-label="Default brand accent" title="Default brand accent" aria-pressed className="bg-primary"><Check /></Button></div></fieldset><label className="text-sm">Logo<input type="file" accept="image/*" aria-label="Product logo" className="mt-2 block min-h-11 max-w-full text-sm" onChange={e => { if (e.target.files?.[0]) setSaved(true); }} /></label></div><p className="mt-3 text-xs text-muted-foreground">Brand uploads aren’t saved to a live product in this preview.</p></div>
-      <label className="block text-sm">Score-0 CTA<Input className="mt-2" {...form.register("zeroCta")} />{form.formState.errors.zeroCta && <span role="alert" className="text-destructive">{form.formState.errors.zeroCta.message}</span>}</label>
-      <p className="text-sm text-muted-foreground">Domain verification via DNS TXT or a meta tag is required before directory listing. Verification details become available when your product is connected.</p>
-      <Button type="submit">Continue <ArrowRight /></Button>
-    </form>}
-    {step === 1 && <Questions compact />}
-    {step === 2 && <div className="max-w-3xl space-y-6"><h2 className="text-xl font-semibold">Integration</h2><CopyCode code={'<script src="https://cdn.devproof.dev/widget.js" defer></script>\n<devproof-quiz quiz="acme/env-mastery" mode="modal" theme="auto"></devproof-quiz>'} label="Web component" /><CopyCode code={'import { DevProofQuiz } from "@devproof/react";\n<DevProofQuiz quiz="acme/env-mastery" mode="inline" />'} label="React integration" /><CopyCode code="https://devproof.dev/q/acme/env-mastery" label="Hosted link" />{!previewAllowed && <p role="alert" className="border-l-2 border-destructive bg-muted p-4 text-sm">The hosted preview origin https://devproof.dev is not in your allowed origins.</p>}<label className="block text-sm">Webhook URL<Input type="url" placeholder="https://example.com/webhooks/devproof" className="mt-2" /></label></div>}
-    {step === 3 && <div className="max-w-3xl"><h2 className="text-xl font-semibold">Launch checklist</h2><ul className="mt-5 divide-y divide-border">{[[saved, "Product details prepared"], [!!values.zeroCta.trim(), "Score-0 CTA defined"], [false, "Question pools validated by platform"], [false, "Domain ownership verified"], [false, "Platform publish check passed"]].map(([done, text]) => <li key={String(text)} className="flex items-center gap-3 py-4">{done ? <Check className="size-5 text-success" /> : <Circle className="size-5 text-muted-foreground" />}<span className="text-sm">{String(text)}</span></li>)}</ul><label className="my-5 flex min-h-11 items-center gap-3 text-sm"><input className="size-5" type="checkbox" disabled />List in the directory (requires domain verification)</label><Button disabled={!canPublish(false, values.zeroCta)}>Publish quiz</Button><p className="mt-3 text-sm text-muted-foreground">Publishing remains locked until the platform validates this quiz.</p></div>}
-    {step > 0 && <div className="mt-8 flex gap-3 border-t border-border pt-6"><Button variant="outline" onClick={() => setStep(step - 1)}><ArrowLeft />Back</Button>{step < 3 && <Button onClick={() => setStep(step + 1)}>Continue <ArrowRight /></Button>}</div>}
-  </>;
+  const product = useTenantQuery("product", repo.getProduct);
+  const quiz = useTenantQuery("quiz", repo.getQuiz);
+  const pools = useTenantQuery("pools", () => repo.poolCounts(quiz.data!.id), !!quiz.data);
+  const rules = useTenantQuery("cta", () => repo.listCtaRules(quiz.data!.id), !!quiz.data);
+  const form = useForm<ProductForm>({
+    resolver: zodResolver(productSchema),
+    defaultValues: {
+      brand_color: "#4F46E5",
+      origins: "",
+      quiz_slug: "",
+      quiz_title: "",
+      name: "",
+      target_url: "",
+      domain: "",
+    },
+  });
+
+  useEffect(() => {
+    if (!product.isFetched || !quiz.isFetched) return;
+    const p = product.data;
+    const q = quiz.data;
+    form.reset({
+      name: p?.name ?? "",
+      target_url: p?.target_url ?? "",
+      domain: p?.domain ?? "",
+      brand_color: p?.brand_color ?? "#4F46E5",
+      origins: p?.allowed_origins.join(", ") ?? "",
+      quiz_title: q?.title ?? "",
+      quiz_slug: q?.slug ?? "",
+    });
+  }, [product.isFetched, quiz.isFetched, product.data, quiz.data, form]);
+
+  const save = useAction(
+    async (v: ProductForm) => {
+      const p = await repo.saveProduct(
+        tenantId,
+        {
+          name: v.name,
+          target_url: v.target_url,
+          domain: v.domain,
+          brand_color: v.brand_color,
+          allowed_origins: splitOrigins(v.origins),
+        },
+        product.data?.id,
+      );
+      await repo.saveQuiz(
+        tenantId,
+        p.id,
+        {
+          title: v.quiz_title,
+          slug: v.quiz_slug,
+          description: quiz.data?.description ?? null,
+          config: quiz.data?.config ?? { ...DEFAULT_QUIZ_CONFIG },
+        },
+        quiz.data?.id,
+      );
+    },
+    ["product", "quiz", "pools", "cta"],
+  );
+  const publish = useAction(() => repo.publishQuiz(quiz.data!.id), ["quiz"]);
+  const listing = useAction(() => repo.requestListing(quiz.data!.id), ["quiz"]);
+
+  const ref = `${workspace!.slug}/${quiz.data?.slug ?? "your-quiz"}`;
+  const poolsOk = !!pools.data?.length && pools.data.every((p) => p.active >= p.required);
+  const hasZero = !!rules.data?.some((r) => r.min_score === 0);
+  const verified = !!product.data?.domain_verified_at;
+  const published = quiz.data?.status === "published";
+  const previewAllowed = product.data?.allowed_origins.length ? true : false;
+
+  return (
+    <>
+      <PageHeading
+        eyebrow={`${workspace!.name} / setup`}
+        title="Set up your product"
+        description="Four steps from product details to a published quiz."
+      />
+      <ol className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {steps.map((s, i) => (
+          <li key={s}>
+            <button
+              type="button"
+              onClick={() => (i === 0 || quiz.data) && setStep(i)}
+              aria-current={i === step ? "step" : undefined}
+              className={`flex w-full items-center gap-3 border-b-2 py-4 text-left ${i === step ? "border-primary text-accent-text" : "border-border text-muted-foreground"}`}
+            >
+              <span className="font-mono text-sm">0{i + 1}</span>
+              <span className="text-sm font-medium">{s}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      {step === 0 && (
+        <form
+          onSubmit={form.handleSubmit(async (v) => {
+            await save.mutateAsync(v);
+            setStep(1);
+          })}
+          className="max-w-3xl space-y-6"
+        >
+          <div className="grid gap-5 sm:grid-cols-2">
+            {fields.map(([key, label, ph]) => (
+              <label key={key} className="block text-sm">
+                {label}
+                <Input
+                  className="mt-2"
+                  placeholder={ph}
+                  {...form.register(key)}
+                  aria-invalid={!!form.formState.errors[key]}
+                />
+                {form.formState.errors[key] && (
+                  <span role="alert" className="mt-1 block text-destructive">
+                    {form.formState.errors[key]?.message}
+                  </span>
+                )}
+              </label>
+            ))}
+          </div>
+          <label className="block text-sm">
+            Sites allowed to embed the quiz
+            <Textarea
+              className="mt-2"
+              placeholder="https://docs.example.com, https://example.com"
+              {...form.register("origins")}
+            />
+            {form.formState.errors.origins && (
+              <span role="alert" className="mt-1 block text-destructive">
+                {form.formState.errors.origins.message}
+              </span>
+            )}
+            <span className="mt-1 block text-xs text-muted-foreground">
+              The hosted page on devproof.dev always works; list the sites where you will paste the
+              embed code.
+            </span>
+          </label>
+          {save.error && (
+            <p role="alert" className="text-sm text-destructive">
+              {errorText(save.error)}
+            </p>
+          )}
+          <Button type="submit" disabled={save.isPending}>
+            Save and continue <ArrowRight />
+          </Button>
+          {product.data && <DomainProof product={product.data} />}
+        </form>
+      )}
+
+      {step === 1 && <Questions compact />}
+
+      {step === 2 && <SetupIntegration quizRef={ref} hasOrigins={previewAllowed} />}
+      {step === 3 && (
+        <div className="max-w-3xl">
+          <h2 className="text-xl font-semibold">Launch checklist</h2>
+          <ul className="mt-5 divide-y divide-border">
+            {(
+              [
+                [!!product.data && !!quiz.data, "Product and quiz saved"],
+                [hasZero, "A call to action exists for every score (score 0 rule)"],
+                [
+                  poolsOk,
+                  `Question pools meet the 3x rule${pools.data ? ` (${pools.data.map((p) => `${p.level} ${p.active}/${p.required}`).join(", ")})` : ""}`,
+                ],
+                [verified, "Domain ownership verified (needed for the directory only)"],
+                [published, "Quiz published"],
+              ] as const
+            ).map(([done, text]) => (
+              <li key={text} className="flex items-center gap-3 py-4">
+                {done ? (
+                  <Check className="size-5 text-success" aria-label="Done" />
+                ) : (
+                  <Circle className="size-5 text-muted-foreground" aria-label="Not done" />
+                )}
+                <span className="text-sm">{text}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button
+              disabled={!canPublish(poolsOk, hasZero) || published || publish.isPending}
+              onClick={() => publish.mutate(undefined)}
+            >
+              {published ? "Published" : "Publish quiz"}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={
+                !canList(published, verified) ||
+                quiz.data?.directory_status !== "unlisted" ||
+                listing.isPending
+              }
+              onClick={() => listing.mutate(undefined)}
+            >
+              {quiz.data?.directory_status === "pending"
+                ? "Listing under review"
+                : quiz.data?.directory_status === "listed"
+                  ? "Listed in the directory"
+                  : "Request directory listing"}
+            </Button>
+          </div>
+          {(publish.error || listing.error) && (
+            <p role="alert" className="mt-3 text-sm text-destructive">
+              {errorText(publish.error ?? listing.error)}
+            </p>
+          )}
+          {published && (
+            <p className="mt-4 text-sm">
+              Live at{" "}
+              <a
+                className="text-accent-text underline"
+                href={`${env.webUrl}/q/${ref}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {env.webUrl}/q/{ref}
+              </a>
+            </p>
+          )}
+        </div>
+      )}
+
+      {step > 0 && (
+        <div className="mt-8 flex gap-3 border-t border-border pt-6">
+          <Button variant="outline" onClick={() => setStep(step - 1)}>
+            <ArrowLeft />
+            Back
+          </Button>
+          {step < 3 && (
+            <Button onClick={() => setStep(step + 1)}>
+              Continue <ArrowRight />
+            </Button>
+          )}
+        </div>
+      )}
+    </>
+  );
 }
