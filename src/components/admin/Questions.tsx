@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Plus, Upload } from "lucide-react";
+import { NearDuplicates } from "./NearDuplicates";
 import { QuestionRow } from "./QuestionRow";
+import { findNearDuplicates, type NearDuplicate } from "@/lib/similarity";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
@@ -20,6 +22,7 @@ export function Questions({ compact = false }: { compact?: boolean }) {
     errors: [],
   });
   const [showRetired, setShowRetired] = useState(false);
+  const [similar, setSimilar] = useState<NearDuplicate[]>([]);
   const refresh = ["questions", "pools"];
   const upsert = useAction(
     (qs: Parameters<typeof repo.upsertQuestions>[2]) => repo.upsertQuestions(tenantId, quizId!, qs),
@@ -44,6 +47,17 @@ export function Questions({ compact = false }: { compact?: boolean }) {
         notice: "",
         errors: errors.length ? errors : ["No questions found in that file."],
       });
+    // Compare with the active pool, leaving out questions this upload replaces by id.
+    const replacing = new Set(parsed.questions.map((q) => q.external_id).filter(Boolean));
+    const pool = (questions.data ?? [])
+      .filter((q) => q.status === "active" && !(q.external_id && replacing.has(q.external_id)))
+      .map((q) => q.question_text);
+    setSimilar(
+      findNearDuplicates(
+        parsed.questions.map((q) => q.question_text),
+        pool,
+      ),
+    );
     try {
       const r = await upsert.mutateAsync(parsed.questions);
       setReport({
@@ -120,6 +134,7 @@ export function Questions({ compact = false }: { compact?: boolean }) {
           void importFile(e.dataTransfer.files[0]);
         }}
       >
+        <NearDuplicates items={similar} onDismiss={() => setSimilar([])} />
         {report.errors.length > 0 && (
           <ul
             role="alert"
@@ -160,6 +175,25 @@ export function Questions({ compact = false }: { compact?: boolean }) {
         />
         Show retired questions
       </label>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="mt-2"
+        onClick={() => {
+          const active = (questions.data ?? []).filter((q) => q.status === "active");
+          const found = findNearDuplicates(
+            active.map((q) => q.question_text),
+            [],
+          );
+          setSimilar(found);
+          setReport({
+            notice: found.length ? "" : "No near-duplicates in the active pool.",
+            errors: [],
+          });
+        }}
+      >
+        Check the pool for near-duplicates
+      </Button>
     </>
   );
 }
