@@ -2,7 +2,17 @@
 // the browser and everything resets on reload.
 import { normaliseText } from "@/lib/shared/upload";
 import { demoLeads, demoQuestions } from "@/lib/demo-data";
-import type { ApiKey, CtaRule, Lead, Product, Question, Quiz, Repo, Webhook } from "./types";
+import type {
+  ProductName,
+  ApiKey,
+  CtaRule,
+  Lead,
+  Product,
+  Question,
+  Quiz,
+  Repo,
+  Webhook,
+} from "./types";
 
 const TENANT = "demo-tenant";
 const uid = () => globalThis.crypto?.randomUUID?.() ?? `id-${Math.random().toString(36).slice(2)}`;
@@ -38,6 +48,7 @@ const state = {
       min_seconds_per_question: 2,
       cooldown_minutes: 10,
     },
+    modules: { leads: true, badges: true, sponsors: false },
   } as Quiz | null,
   rules: [
     {
@@ -90,6 +101,7 @@ const state = {
     score_pct: l.score,
   })) as Lead[],
   keys: [] as ApiKey[],
+  products: ["leads", "skills"] as ProductName[],
   hooks: [] as Webhook[],
   consent: {
     consent_text: "Share my email with {tenant} so they can contact me about {product}.",
@@ -280,4 +292,8 @@ export const demoRepo: Repo = {
     return delay(state.consent);
   },
   usage: async () => ({ used: 586, ceiling: 10_000 }),
+  getProducts: async () => delay(state.products),
+  async saveProducts(_t, products) {
+    state.products = [...products];
+  },
 };
