@@ -30,5 +30,9 @@ jobs:
         run: bun run build
       - name: Bundle budgets (200 KB public, 350 KB admin)
         run: bun run test:budgets
+      # vite preview of the Cloudflare build starts wrangler dev, which times out on CI runners.
+      # Lighthouse measures the same pages served by a plain Node build instead.
+      - name: Build for Lighthouse (Node server)
+        run: NITRO_PRESET=node_server bun run build
       - name: Lighthouse (public pages)
         run: npx --yes @lhci/cli@0.14 autorun

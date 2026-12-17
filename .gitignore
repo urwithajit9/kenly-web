@@ -40,3 +40,6 @@ dist-ssr
 !.env*.example
 !.env*.sample
 !.env*.template
+
+# Lighthouse CI reports
+.lighthouseci/

@@ -8,8 +8,8 @@
         "http://localhost:8080/privacy"
       ],
       "numberOfRuns": 1,
-      "startServerCommand": "npx vite preview --port 8080",
-      "startServerReadyPattern": "localhost:8080"
+      "startServerCommand": "PORT=8080 node .output/server/index.mjs",
+      "startServerReadyPattern": "Listening on"
     },
     "assert": {
       "assertions": {
