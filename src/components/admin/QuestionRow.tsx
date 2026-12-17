@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Level, Question } from "@/lib/repo";
+import { parseTopics } from "@/lib/shared/upload";
 
 const LEVELS: Level[] = ["Beginner", "Expert", "Master"];
 
@@ -23,6 +24,8 @@ export function QuestionRow({
   onRetire: () => void;
 }) {
   const [d, setD] = useState(q);
+  const [topicText, setTopicText] = useState((q.topics ?? []).join(", "));
+  const topics = parseTopics(topicText);
   const set = (p: Partial<Question>) => setD((x) => ({ ...x, ...p }));
   return (
     <li className={`py-4 ${q.status === "retired" ? "opacity-60" : ""}`}>
@@ -38,6 +41,16 @@ export function QuestionRow({
           onClick={onToggle}
         >
           <span className="truncate">{q.question_text}</span>
+          <span className="ml-auto hidden shrink-0 gap-1 sm:flex">
+            {(q.topics ?? []).map((t) => (
+              <span
+                key={t}
+                className="rounded border border-border px-1.5 font-mono text-[11px] text-muted-foreground"
+              >
+                {t}
+              </span>
+            ))}
+          </span>
           <ChevronDown />
         </Button>
         {q.status === "active" && (
@@ -57,7 +70,9 @@ export function QuestionRow({
           className="mt-4 space-y-4 pl-4 sm:pl-10"
           onSubmit={(e) => {
             e.preventDefault();
+            if (typeof topics === "string") return;
             onSave({
+              topics,
               question_text: d.question_text,
               options: d.options,
               correct_index: d.correct_index,
@@ -144,6 +159,22 @@ export function QuestionRow({
               value={d.product_hook ?? ""}
               onChange={(e) => set({ product_hook: e.target.value })}
             />
+          </label>
+          <label className="block text-sm">
+            Topics (comma separated, up to 5; used to match sponsored offers)
+            <Input
+              className="mt-2 font-mono"
+              value={topicText}
+              placeholder="env, secrets"
+              aria-invalid={typeof topics === "string"}
+              aria-describedby={typeof topics === "string" ? `topics-err-${q.id}` : undefined}
+              onChange={(e) => setTopicText(e.target.value)}
+            />
+            {typeof topics === "string" && (
+              <span id={`topics-err-${q.id}`} className="mt-1 block text-xs text-destructive">
+                {topics}
+              </span>
+            )}
           </label>
           <label className="flex flex-wrap items-center gap-3 text-sm">
             Track

@@ -311,6 +311,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sessions/{id}/certificate/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email a one-time code to claim a badge */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BadgeCodeBody"];
+                };
+            };
+            responses: {
+                /** @description Code sent */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BadgeCodeResponse"];
+                    };
+                };
+                /** @description Invalid name */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not eligible */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Already claimed or held */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Too many codes */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sessions/{id}/certificate": {
         parameters: {
             query?: never;
@@ -320,7 +398,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Claim a badge */
+        /** Claim a badge with the emailed code */
         post: {
             parameters: {
                 query?: never;
@@ -345,7 +423,7 @@ export interface paths {
                         "application/json": components["schemas"]["CertificateClaimResponse"];
                     };
                 };
-                /** @description Invalid name */
+                /** @description Wrong or expired code */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -363,8 +441,17 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Already claimed */
+                /** @description Already claimed or held */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Too many attempts */
+                429: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -602,6 +689,104 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["DirectoryResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/wall/{tenant}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A workspace's public badges, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    quiz?: string;
+                    cursor?: string;
+                };
+                header?: never;
+                path: {
+                    tenant: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BadgeWallResponse"];
+                    };
+                };
+                /** @description Unknown workspace */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/r/{offer}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sponsored click redirect (counts the click, sends no personal data) */
+        get: {
+            parameters: {
+                query: {
+                    t: string;
+                    p: "result" | "verify" | "badge_image";
+                };
+                header?: never;
+                path: {
+                    offer: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Redirect to the offer */
+                302: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unknown or inactive offer */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
             };
@@ -1007,6 +1192,7 @@ export interface components {
             turnstile_site_key: string | null;
             listed: boolean;
             modules: components["schemas"]["QuizModules"];
+            seconds_per_question: number;
         };
         Error: {
             error: {
@@ -1026,6 +1212,7 @@ export interface components {
             token: string;
             expires_at: string;
             total: number;
+            seconds_per_question: number;
             questions: components["schemas"]["ServedQuestion"][];
         };
         StartSessionBody: {
@@ -1066,6 +1253,15 @@ export interface components {
             explanation: string | null;
             product_hook: string | null;
         };
+        Recommendation: {
+            /** Format: uuid */
+            offer_id: string;
+            sponsor_name: string;
+            title: string;
+            body: string | null;
+            cta_label: string;
+            click_url: string;
+        };
         CompleteResponse: {
             score_pct: number;
             correct: number;
@@ -1078,6 +1274,7 @@ export interface components {
             can_claim_badge: boolean;
             consent_text: string | null;
             modules: components["schemas"]["QuizModules"];
+            recommendations: components["schemas"]["Recommendation"][];
         };
         LeadBody: {
             /** Format: email */
@@ -1086,6 +1283,15 @@ export interface components {
             /** @enum {boolean} */
             consent: true;
         };
+        BadgeCodeResponse: {
+            expires_at: string;
+            email_hint: string;
+        };
+        BadgeCodeBody: {
+            display_name: string;
+            /** Format: email */
+            email: string;
+        };
         CertificateClaimResponse: {
             code: string;
             verify_url: string;
@@ -1093,7 +1299,7 @@ export interface components {
             name_status: string;
         };
         CertificateClaimBody: {
-            display_name: string;
+            code: string;
         };
         /** @enum {string|null} */
         Visibility: "unlisted" | "public" | "private" | null;
@@ -1112,6 +1318,8 @@ export interface components {
             visibility: components["schemas"]["Visibility"];
             revoked_reason: string | null;
             image_url: string | null;
+            email_verified: boolean;
+            sponsored: components["schemas"]["Recommendation"] | null;
         };
         CertificatePatchBody: {
             visibility: components["schemas"]["Visibility"] & string;
@@ -1137,6 +1345,21 @@ export interface components {
         };
         DirectoryResponse: {
             items: components["schemas"]["DirectoryEntry"][];
+        };
+        WallBadge: {
+            code: string;
+            display_name: string;
+            quiz: string;
+            quiz_title: string;
+            track: components["schemas"]["Track"];
+            score_pct: number;
+            issued_at: string;
+        };
+        BadgeWallResponse: {
+            tenant: string;
+            tenant_name: string;
+            badges: components["schemas"]["WallBadge"][];
+            next_cursor: string | null;
         };
         SitemapResponse: {
             quizzes: {

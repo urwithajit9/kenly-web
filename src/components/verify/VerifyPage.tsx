@@ -98,6 +98,7 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
                       : "",
                   ],
                   ["Assessment by", data.tenant_name],
+                  ["Holder", data.email_verified ? "Email confirmed" : "Not confirmed"],
                   ["Badge code", code],
                 ].map(([k, v]) => (
                   <div key={k}>
@@ -141,6 +142,29 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
               </a>
             </Button>
           </section>
+        )}
+        {state === "valid" && data?.sponsored && (
+          // Kept apart from the record, below it, and always labelled (plan document 5).
+          <aside
+            aria-label="Sponsored"
+            className="mt-12 max-w-xl rounded-lg border border-dashed border-border p-4 text-sm"
+          >
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">
+              Sponsored · {data.sponsored.sponsor_name} · not part of this badge
+            </p>
+            <p className="mt-2 font-semibold">{data.sponsored.title}</p>
+            {data.sponsored.body && (
+              <p className="mt-1 text-muted-foreground">{data.sponsored.body}</p>
+            )}
+            <a
+              className="mt-3 inline-block underline"
+              href={data.sponsored.click_url}
+              target="_blank"
+              rel="sponsored noopener noreferrer"
+            >
+              {data.sponsored.cta_label}
+            </a>
+          </aside>
         )}
         {data && state !== "unknown" && (
           <div className="mt-8">

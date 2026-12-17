@@ -9,6 +9,15 @@ export function effectiveModules(products: ProductName[], modules: QuizModules):
   };
 }
 
+/** Sponsors are not tied to a product: owners may show them on Leads quizzes too (plan document 5). */
+export const UNGATED: (keyof QuizModules)[] = ["sponsors"];
+
+export const SOURCE_INFO = {
+  own: "Only your own offers (Sponsors page)",
+  marketplace: "Only Kenly's reviewed marketplace offers",
+  both: "Your own offers first, then the marketplace",
+} as const;
+
 export const MODULE_INFO: Record<
   keyof QuizModules,
   { label: string; product: ProductName; help: string }
@@ -26,6 +35,6 @@ export const MODULE_INFO: Record<
   sponsors: {
     label: "Sponsored recommendations",
     product: "skills",
-    help: "Offers matched to what the person missed, labelled Sponsored. Arrives with Kenly Skills.",
+    help: "One offer matched to the topics the person missed, labelled Sponsored. Never changes the score or the badge.",
   },
 };

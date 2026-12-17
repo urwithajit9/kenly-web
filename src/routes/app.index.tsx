@@ -3,8 +3,7 @@ import { SetupWizard } from "@/components/admin/SetupWizard";
 import { pageMeta } from "@/lib/page-meta";
 
 export const Route = createFileRoute("/app/")({
-  head: () =>
-    pageMeta("Product setup", "Prepare your Kenly product and launch checklist.", true),
+  head: () => pageMeta("Product setup", "Prepare your Kenly product and launch checklist.", true),
   component: Page,
 });
 

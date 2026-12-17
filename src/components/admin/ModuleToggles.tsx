@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { MODULE_INFO } from "@/lib/modules";
+import { MODULE_INFO, UNGATED } from "@/lib/modules";
 import type { ProductName, QuizModules } from "@/lib/repo";
 
 /** Per-quiz module switches. A module whose product the workspace has turned off is shown but locked. */
@@ -17,15 +17,14 @@ export function ModuleToggles({
       <legend className="text-sm font-semibold">What this quiz does after the result</legend>
       {(Object.keys(MODULE_INFO) as (keyof QuizModules)[]).map((key) => {
         const info = MODULE_INFO[key];
-        const productOff = !products.includes(info.product);
-        const comingSoon = key === "sponsors";
+        const productOff = !UNGATED.includes(key) && !products.includes(info.product);
         return (
           <label key={key} className="flex min-h-11 items-start gap-3 text-sm">
             <input
               type="checkbox"
               className="mt-1 size-5 accent-primary"
               checked={value[key] && !productOff}
-              disabled={productOff || comingSoon}
+              disabled={productOff}
               onChange={(e) => onChange({ ...value, [key]: e.target.checked })}
             />
             <span>

@@ -14,7 +14,7 @@ const PRODUCTS: { id: ProductName; name: string; help: string }[] = [
   {
     id: "skills",
     name: "Kenly Skills",
-    help: "Quiz to badge: signed badges with verify pages; sponsored recommendations are coming.",
+    help: "Quiz to badge: badges claimed with an emailed code, verify pages, a badge wall and sponsored offers.",
   },
 ];
 

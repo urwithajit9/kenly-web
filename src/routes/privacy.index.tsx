@@ -4,10 +4,7 @@ import { pageMeta } from "@/lib/page-meta";
 
 export const Route = createFileRoute("/privacy/")({
   head: () =>
-    pageMeta(
-      "Privacy preferences",
-      "Manage lead consent, data requests and local data for Kenly.",
-    ),
+    pageMeta("Privacy preferences", "Manage lead consent, data requests and local data for Kenly."),
   component: Page,
 });
 

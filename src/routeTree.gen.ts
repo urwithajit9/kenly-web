@@ -22,12 +22,14 @@ import { Route as AppLeadsRouteImport } from './routes/app.leads'
 import { Route as AppQuestionsRouteImport } from './routes/app.questions'
 import { Route as AppQuizRouteImport } from './routes/app.quiz'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
+import { Route as AppSponsorsRouteImport } from './routes/app.sponsors'
 import { Route as AppUsageRouteImport } from './routes/app.usage'
 import { Route as BadgeManageRouteImport } from './routes/badge.manage'
 import { Route as DirectoryIndexRouteImport } from './routes/directory.index'
 import { Route as PrivacyIndexRouteImport } from './routes/privacy.index'
 import { Route as PrivacyConfirmRouteImport } from './routes/privacy.confirm'
 import { Route as VerifyCodeRouteImport } from './routes/verify.$code'
+import { Route as WallTenantRouteImport } from './routes/wall.$tenant'
 import { Route as DirectoryTenantQuizRouteImport } from './routes/directory.$tenant.$quiz'
 import { Route as EmbedTenantQuizRouteImport } from './routes/embed.$tenant.$quiz'
 import { Route as QTenantQuizRouteImport } from './routes/q.$tenant.$quiz'
@@ -97,6 +99,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSponsorsRoute = AppSponsorsRouteImport.update({
+  id: '/sponsors',
+  path: '/sponsors',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUsageRoute = AppUsageRouteImport.update({
   id: '/usage',
   path: '/usage',
@@ -125,6 +132,11 @@ const PrivacyConfirmRoute = PrivacyConfirmRouteImport.update({
 const VerifyCodeRoute = VerifyCodeRouteImport.update({
   id: '/verify/$code',
   path: '/verify/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WallTenantRoute = WallTenantRouteImport.update({
+  id: '/wall/$tenant',
+  path: '/wall/$tenant',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DirectoryTenantQuizRoute = DirectoryTenantQuizRouteImport.update({
@@ -156,10 +168,12 @@ export interface FileRoutesByFullPath {
   '/app/questions': typeof AppQuestionsRoute
   '/app/quiz': typeof AppQuizRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/sponsors': typeof AppSponsorsRoute
   '/app/usage': typeof AppUsageRoute
   '/badge/manage': typeof BadgeManageRoute
   '/privacy/confirm': typeof PrivacyConfirmRoute
   '/verify/$code': typeof VerifyCodeRoute
+  '/wall/$tenant': typeof WallTenantRoute
   '/app/': typeof AppIndexRoute
   '/directory/': typeof DirectoryIndexRoute
   '/privacy/': typeof PrivacyIndexRoute
@@ -177,10 +191,12 @@ export interface FileRoutesByTo {
   '/app/questions': typeof AppQuestionsRoute
   '/app/quiz': typeof AppQuizRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/sponsors': typeof AppSponsorsRoute
   '/app/usage': typeof AppUsageRoute
   '/badge/manage': typeof BadgeManageRoute
   '/privacy/confirm': typeof PrivacyConfirmRoute
   '/verify/$code': typeof VerifyCodeRoute
+  '/wall/$tenant': typeof WallTenantRoute
   '/app': typeof AppIndexRoute
   '/directory': typeof DirectoryIndexRoute
   '/privacy': typeof PrivacyIndexRoute
@@ -202,10 +218,12 @@ export interface FileRoutesById {
   '/app/questions': typeof AppQuestionsRoute
   '/app/quiz': typeof AppQuizRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/sponsors': typeof AppSponsorsRoute
   '/app/usage': typeof AppUsageRoute
   '/badge/manage': typeof BadgeManageRoute
   '/privacy/confirm': typeof PrivacyConfirmRoute
   '/verify/$code': typeof VerifyCodeRoute
+  '/wall/$tenant': typeof WallTenantRoute
   '/app/': typeof AppIndexRoute
   '/directory/': typeof DirectoryIndexRoute
   '/privacy/': typeof PrivacyIndexRoute
@@ -228,10 +246,12 @@ export interface FileRouteTypes {
     | '/app/questions'
     | '/app/quiz'
     | '/app/settings'
+    | '/app/sponsors'
     | '/app/usage'
     | '/badge/manage'
     | '/privacy/confirm'
     | '/verify/$code'
+    | '/wall/$tenant'
     | '/app/'
     | '/directory/'
     | '/privacy/'
@@ -249,10 +269,12 @@ export interface FileRouteTypes {
     | '/app/questions'
     | '/app/quiz'
     | '/app/settings'
+    | '/app/sponsors'
     | '/app/usage'
     | '/badge/manage'
     | '/privacy/confirm'
     | '/verify/$code'
+    | '/wall/$tenant'
     | '/app'
     | '/directory'
     | '/privacy'
@@ -273,10 +295,12 @@ export interface FileRouteTypes {
     | '/app/questions'
     | '/app/quiz'
     | '/app/settings'
+    | '/app/sponsors'
     | '/app/usage'
     | '/badge/manage'
     | '/privacy/confirm'
     | '/verify/$code'
+    | '/wall/$tenant'
     | '/app/'
     | '/directory/'
     | '/privacy/'
@@ -295,6 +319,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   BadgeManageRoute: typeof BadgeManageRoute
   VerifyCodeRoute: typeof VerifyCodeRoute
+  WallTenantRoute: typeof WallTenantRoute
   EmbedTenantQuizRoute: typeof EmbedTenantQuizRoute
   QTenantQuizRoute: typeof QTenantQuizRoute
 }
@@ -392,6 +417,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/sponsors': {
+      id: '/app/sponsors'
+      path: '/sponsors'
+      fullPath: '/app/sponsors'
+      preLoaderRoute: typeof AppSponsorsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/usage': {
       id: '/app/usage'
       path: '/usage'
@@ -434,6 +466,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/wall/$tenant': {
+      id: '/wall/$tenant'
+      path: '/wall/$tenant'
+      fullPath: '/wall/$tenant'
+      preLoaderRoute: typeof WallTenantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/directory/$tenant/$quiz': {
       id: '/directory/$tenant/$quiz'
       path: '/$tenant/$quiz'
@@ -464,6 +503,7 @@ interface AppRouteChildren {
   AppQuestionsRoute: typeof AppQuestionsRoute
   AppQuizRoute: typeof AppQuizRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppSponsorsRoute: typeof AppSponsorsRoute
   AppUsageRoute: typeof AppUsageRoute
   AppIndexRoute: typeof AppIndexRoute
 }
@@ -474,6 +514,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppQuestionsRoute: AppQuestionsRoute,
   AppQuizRoute: AppQuizRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppSponsorsRoute: AppSponsorsRoute,
   AppUsageRoute: AppUsageRoute,
   AppIndexRoute: AppIndexRoute,
 }
@@ -517,6 +558,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   BadgeManageRoute: BadgeManageRoute,
   VerifyCodeRoute: VerifyCodeRoute,
+  WallTenantRoute: WallTenantRoute,
   EmbedTenantQuizRoute: EmbedTenantQuizRoute,
   QTenantQuizRoute: QTenantQuizRoute,
 }
