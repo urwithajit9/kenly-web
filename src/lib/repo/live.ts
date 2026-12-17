@@ -7,7 +7,8 @@ import type { CtaRule, PoolCount, Product, Question, Quiz, Repo, Workspace } fro
 
 const PRODUCT_COLS =
   "id, name, target_url, domain, domain_token, domain_verified_at, brand_color, logo_url, allowed_origins";
-const QUIZ_COLS = "id, product_id, title, description, slug, status, directory_status, config";
+const QUIZ_COLS =
+  "id, product_id, title, description, slug, status, directory_status, config, modules";
 const QUESTION_COLS =
   "id, external_id, level, question_text, options, correct_index, explanation, product_hook, status";
 

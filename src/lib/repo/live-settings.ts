@@ -2,7 +2,7 @@ import { api, bearer, unwrap } from "@/lib/api";
 import { LIMITS } from "@/lib/shared/limits";
 import { supabase } from "@/lib/supabase";
 import { accessToken, check } from "./live-util";
-import type { Analytics, ApiKey, Consent, Lead, Member, Repo, Webhook } from "./types";
+import type { ProductName, Analytics, ApiKey, Consent, Lead, Member, Repo, Webhook } from "./types";
 
 /** Leads, analytics and workspace settings for LiveRepo. */
 export const liveSettings: Pick<
@@ -22,6 +22,8 @@ export const liveSettings: Pick<
   | "getConsent"
   | "saveConsent"
   | "usage"
+  | "getProducts"
+  | "saveProducts"
 > = {
   async listLeads(tenantId) {
     const rows = check(
@@ -191,5 +193,14 @@ export const liveSettings: Pick<
       await db.from("tenants").select("session_ceiling").eq("id", tenantId).single(),
     ) as { session_ceiling: number | null };
     return { used, ceiling: t.session_ceiling ?? LIMITS.defaultMonthlySessionCeiling };
+  },
+  async getProducts(tenantId) {
+    const t = check(
+      await supabase().from("tenants").select("products").eq("id", tenantId).single(),
+    ) as { products: ProductName[] };
+    return t.products;
+  },
+  async saveProducts(tenantId, products) {
+    check(await supabase().from("tenants").update({ products }).eq("id", tenantId));
   },
 };

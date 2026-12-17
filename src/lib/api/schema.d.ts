@@ -984,6 +984,11 @@ export interface components {
     schemas: {
         /** @enum {string} */
         Track: "Beginner" | "Expert" | "Master";
+        QuizModules: {
+            leads: boolean;
+            badges: boolean;
+            sponsors: boolean;
+        };
         QuizMeta: {
             tenant: string;
             tenant_name: string;
@@ -1001,6 +1006,7 @@ export interface components {
             pass_mark: number;
             turnstile_site_key: string | null;
             listed: boolean;
+            modules: components["schemas"]["QuizModules"];
         };
         Error: {
             error: {
@@ -1058,7 +1064,7 @@ export interface components {
             position: number;
             text: string;
             explanation: string | null;
-            product_hook: string;
+            product_hook: string | null;
         };
         CompleteResponse: {
             score_pct: number;
@@ -1070,7 +1076,8 @@ export interface components {
             cta: components["schemas"]["Cta"];
             missed: components["schemas"]["MissedQuestion"][];
             can_claim_badge: boolean;
-            consent_text: string;
+            consent_text: string | null;
+            modules: components["schemas"]["QuizModules"];
         };
         LeadBody: {
             /** Format: email */

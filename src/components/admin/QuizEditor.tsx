@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, Save } from "lucide-react";
 import { CtaRules } from "./CtaRules";
+import { ModuleToggles } from "./ModuleToggles";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/auth";
-import { repo, type QuizConfig } from "@/lib/repo";
+import { repo, type QuizConfig, type QuizModules } from "@/lib/repo";
 import { errorText, useAction, useTenantQuery } from "@/lib/use-repo";
 
 const num = (v: string, min: number, max: number) =>
@@ -20,6 +21,8 @@ export function QuizEditor() {
   const rules = useTenantQuery("cta", () => repo.listCtaRules(quiz.data!.id), !!quiz.data);
   const [draft, setDraft] = useState({ title: "", description: "", slug: "" });
   const [config, setConfig] = useState<QuizConfig | null>(null);
+  const [modules, setModules] = useState<QuizModules | null>(null);
+  const products = useTenantQuery("products", repo.getProducts);
   useEffect(() => {
     if (!quiz.data) return;
     setDraft({
@@ -28,6 +31,7 @@ export function QuizEditor() {
       slug: quiz.data.slug,
     });
     setConfig(quiz.data.config);
+    setModules(quiz.data.modules);
   }, [quiz.data]);
   const save = useAction(
     () =>
@@ -39,6 +43,7 @@ export function QuizEditor() {
           description: draft.description.trim() || null,
           slug: draft.slug,
           config: config!,
+          ...(modules ? { modules } : {}),
         },
         quiz.data!.id,
       ),
@@ -179,6 +184,13 @@ export function QuizEditor() {
             />
           </label>
         </fieldset>
+        {modules && (
+          <ModuleToggles
+            value={modules}
+            products={products.data ?? ["leads", "skills"]}
+            onChange={setModules}
+          />
+        )}
         {save.error && (
           <p role="alert" className="text-sm text-destructive">
             {errorText(save.error)}
@@ -192,7 +204,13 @@ export function QuizEditor() {
           {save.isSuccess ? "Saved." : ""}
         </span>
       </form>
-      <CtaRules tenantId={tenantId} quizId={quiz.data.id} rules={rules.data ?? []} />
+      {quiz.data.modules.leads ? (
+        <CtaRules tenantId={tenantId} quizId={quiz.data.id} rules={rules.data ?? []} />
+      ) : (
+        <p className="mt-12 max-w-3xl text-sm text-muted-foreground">
+          Result-screen actions belong to Leads, which is off for this quiz.
+        </p>
+      )}
     </>
   );
 }

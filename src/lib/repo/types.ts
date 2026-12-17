@@ -36,6 +36,14 @@ export interface QuizConfig {
   min_seconds_per_question: number;
   cooldown_minutes: number;
 }
+/** Per-quiz modules (plan document 5). Effective only if the workspace has the product. */
+export interface QuizModules {
+  leads: boolean;
+  badges: boolean;
+  sponsors: boolean;
+}
+export type ProductName = "leads" | "skills";
+
 export interface Quiz {
   id: string;
   product_id: string;
@@ -45,8 +53,11 @@ export interface Quiz {
   status: "draft" | "published" | "archived";
   directory_status: "unlisted" | "pending" | "listed" | "rejected";
   config: QuizConfig;
+  modules: QuizModules;
 }
-export type QuizInput = Pick<Quiz, "title" | "description" | "slug" | "config">;
+export type QuizInput = Pick<Quiz, "title" | "description" | "slug" | "config"> & {
+  modules?: QuizModules;
+};
 
 export interface CtaRule {
   id: string;
@@ -199,4 +210,6 @@ export interface Repo {
   getConsent(tenantId: string): Promise<Consent>;
   saveConsent(tenantId: string, text: string): Promise<Consent>;
   usage(tenantId: string): Promise<Usage>;
+  getProducts(tenantId: string): Promise<ProductName[]>;
+  saveProducts(tenantId: string, products: ProductName[]): Promise<void>;
 }
