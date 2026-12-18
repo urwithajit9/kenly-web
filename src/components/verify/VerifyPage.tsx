@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { CopyCode } from "@/components/ui/CopyCode";
 import { ScoreRing } from "@/components/brand/ScoreRing";
+import { ShareBadge } from "@/components/verify/ShareBadge";
 import { api, unwrap, type VerifyResponse } from "@/lib/api";
 import { env } from "@/lib/env";
 
@@ -144,19 +145,19 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
         {state === "valid" && (
           <section className="mt-10 space-y-4">
             <h2 className="font-semibold">Share</h2>
+            <ShareBadge
+              pageUrl={pageUrl}
+              code={code}
+              track={data!.track!}
+              quizTitle={data!.quiz_title!}
+              scorePct={data!.score_pct!}
+              issuedAt={data!.issued_at!}
+              onShare={(channel) => beacon(code, channel)}
+            />
             <CopyCode
               label="README badge markdown"
               code={`[![Kenly: ${data!.track} track, ${data!.score_pct}%](${image})](${pageUrl})`}
             />
-            <Button asChild onClick={() => beacon(code, "linkedin")}>
-              <a
-                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(pageUrl)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Share to LinkedIn
-              </a>
-            </Button>
           </section>
         )}
         {state === "valid" && data?.sponsored && (
