@@ -29,9 +29,14 @@ export function WidgetLoader({
   tenant,
   quiz,
   framed = false,
+  host,
+  returnUrl,
 }: {
   tenant: string;
   quiz: string;
+  /** A host running this quiz (plan 6); passed to the widget with the checked return address. */
+  host?: string | undefined;
+  returnUrl?: string | undefined;
   framed?: boolean;
 }) {
   const [state, setState] = useState("loading");
@@ -100,6 +105,8 @@ export function WidgetLoader({
           theme: document.documentElement.dataset["theme"] ?? "auto",
           api: env.apiUrl,
           web: env.webUrl,
+          ...(host ? { host } : {}),
+          ...(host && returnUrl ? { return: returnUrl } : {}),
         })
       ) : (
         <div className="flex min-h-80 flex-col items-center justify-center gap-4 border-y border-border px-4 text-center">

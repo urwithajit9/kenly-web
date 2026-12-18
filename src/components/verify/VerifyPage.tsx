@@ -104,6 +104,7 @@ export function VerifyPage({ code, data }: { code: string; data: VerifyResponse 
                       : "",
                   ],
                   ["Assessment by", data.tenant_name],
+                  ...(data.host_domain ? [["Taken on", data.host_domain]] : []),
                   ["Holder", data.email_verified ? "Email confirmed" : "Not confirmed"],
                   ["Badge code", code],
                 ].map(([k, v]) => (

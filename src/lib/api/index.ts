@@ -44,3 +44,4 @@ export async function unwrap<T>(
 
 /** Bearer header helper for session, manage and admin tokens. */
 export const bearer = (token: string) => ({ headers: { authorization: `Bearer ${token}` } });
+export type HostInfo = Schemas["HostInfo"];
