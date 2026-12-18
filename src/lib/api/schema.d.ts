@@ -52,6 +52,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/hosts/{host}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check a host link for Kenly's hosted quiz page */
+        get: {
+            parameters: {
+                query: {
+                    quiz: string;
+                    return?: string;
+                };
+                header?: never;
+                path: {
+                    host: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HostInfo"];
+                    };
+                };
+                /** @description Host, quiz or return address not accepted */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sessions": {
         parameters: {
             query?: never;
@@ -1272,13 +1322,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @enum {string} */
-        Track: "Beginner" | "Expert" | "Master";
-        QuizModules: {
-            leads: boolean;
-            badges: boolean;
-            sponsors: boolean;
-        };
         QuizMeta: {
             tenant: string;
             tenant_name: string;
@@ -1299,17 +1342,23 @@ export interface components {
             modules: components["schemas"]["QuizModules"];
             seconds_per_question: number;
         };
+        /** @enum {string} */
+        Track: "Beginner" | "Expert" | "Master";
+        QuizModules: {
+            leads: boolean;
+            badges: boolean;
+            sponsors: boolean;
+        };
         Error: {
             error: {
                 code: string;
                 message: string;
             };
         };
-        ServedQuestion: {
-            position: number;
-            id: string;
-            text: string;
-            options: string[];
+        HostInfo: {
+            name: string;
+            domain: string;
+            return_url: string | null;
         };
         StartSessionResponse: {
             /** Format: uuid */
@@ -1319,6 +1368,13 @@ export interface components {
             total: number;
             seconds_per_question: number;
             questions: components["schemas"]["ServedQuestion"][];
+            host: components["schemas"]["HostInfo"] & (Record<string, never> | null);
+        };
+        ServedQuestion: {
+            position: number;
+            id: string;
+            text: string;
+            options: string[];
         };
         StartSessionBody: {
             /**
@@ -1332,6 +1388,10 @@ export interface components {
                 [key: string]: string;
             };
             extra_time?: boolean;
+            /** @example evnx */
+            host?: string;
+            /** Format: uri */
+            return_url?: string;
         };
         AnswerResponse: {
             correct: boolean;
@@ -1342,6 +1402,21 @@ export interface components {
             position: number;
             chosen: number;
             ms?: number;
+        };
+        CompleteResponse: {
+            score_pct: number;
+            correct: number;
+            total: number;
+            passed: boolean;
+            flagged: boolean;
+            band: components["schemas"]["Band"];
+            cta: components["schemas"]["Cta"];
+            missed: components["schemas"]["MissedQuestion"][];
+            can_claim_badge: boolean;
+            consent_text: string | null;
+            modules: components["schemas"]["QuizModules"];
+            recommendations: components["schemas"]["Recommendation"][];
+            host: components["schemas"]["HostResult"];
         };
         /** @enum {string} */
         Band: "<60" | "60-79" | "80+";
@@ -1369,20 +1444,17 @@ export interface components {
             click_url: string;
             consent_text: string | null;
         };
-        CompleteResponse: {
-            score_pct: number;
-            correct: number;
-            total: number;
-            passed: boolean;
-            flagged: boolean;
-            band: components["schemas"]["Band"];
-            cta: components["schemas"]["Cta"];
-            missed: components["schemas"]["MissedQuestion"][];
-            can_claim_badge: boolean;
-            consent_text: string | null;
-            modules: components["schemas"]["QuizModules"];
-            recommendations: components["schemas"]["Recommendation"][];
-        };
+        HostResult: components["schemas"]["HostInfo"] & ({
+            recommendation: components["schemas"]["Cta"];
+            next: {
+                /**
+                 * @description tenant-slug/quiz-slug
+                 * @example acme/env-mastery
+                 */
+                quiz: string;
+                title: string;
+            }[];
+        } | null);
         LeadBody: {
             /** Format: email */
             email: string;
@@ -1408,8 +1480,6 @@ export interface components {
         CertificateClaimBody: {
             code: string;
         };
-        /** @enum {string|null} */
-        Visibility: "unlisted" | "public" | "private" | null;
         VerifyResponse: {
             /** @enum {string} */
             state: "valid" | "revoked" | "private" | "unknown" | "altered";
@@ -1418,22 +1488,28 @@ export interface components {
             tenant_name: string | null;
             product_name: string | null;
             quiz_title: string | null;
-            track: components["schemas"]["Track"] & (string | null);
+            track: components["schemas"]["Track"] | null;
             score_pct: number | null;
             total_questions: number | null;
             issued_at: string | null;
-            visibility: components["schemas"]["Visibility"];
+            visibility: components["schemas"]["Visibility"] | null;
             revoked_reason: string | null;
             image_url: string | null;
             email_verified: boolean;
             tenant_slug: string | null;
+            host_domain: string | null;
             sponsored: components["schemas"]["Recommendation"] | null;
         };
+        /** @enum {string} */
+        Visibility: "unlisted" | "public" | "private";
         CertificatePatchBody: {
-            visibility: components["schemas"]["Visibility"] & string;
+            visibility: components["schemas"]["Visibility"];
         };
         ReportBody: {
             reason: string;
+        };
+        DirectoryResponse: {
+            items: components["schemas"]["DirectoryEntry"][];
         };
         DirectoryEntry: {
             tenant: string;
@@ -1451,9 +1527,6 @@ export interface components {
             completions_30d: number;
             published_at: string | null;
         };
-        DirectoryResponse: {
-            items: components["schemas"]["DirectoryEntry"][];
-        };
         SponsorLeadBody: {
             /** Format: uuid */
             offer_id: string;
@@ -1462,21 +1535,27 @@ export interface components {
             /** @enum {boolean} */
             consent: true;
         };
+        BadgeExportResponse: {
+            items: components["schemas"]["BadgeExportItem"][];
+        };
         BadgeExportItem: {
             code: string;
             display_name: string;
             quiz: string | null;
             track: components["schemas"]["Track"];
             score_pct: number;
-            visibility: components["schemas"]["Visibility"] & string;
+            visibility: components["schemas"]["Visibility"];
             /** @enum {string} */
             status: "valid" | "revoked";
             email_verified: boolean;
             issued_at: string;
             verify_url: string;
         };
-        BadgeExportResponse: {
-            items: components["schemas"]["BadgeExportItem"][];
+        BadgeWallResponse: {
+            tenant: string;
+            tenant_name: string;
+            badges: components["schemas"]["WallBadge"][];
+            next_cursor: string | null;
         };
         WallBadge: {
             code: string;
@@ -1486,12 +1565,6 @@ export interface components {
             track: components["schemas"]["Track"];
             score_pct: number;
             issued_at: string;
-        };
-        BadgeWallResponse: {
-            tenant: string;
-            tenant_name: string;
-            badges: components["schemas"]["WallBadge"][];
-            next_cursor: string | null;
         };
         SitemapResponse: {
             quizzes: {
@@ -1525,7 +1598,7 @@ export interface components {
         };
         BeaconBody: {
             /** @enum {string} */
-            name: "quiz_view" | "cta_click" | "cert_share";
+            name: "quiz_view" | "cta_click" | "cert_share" | "host_click";
             /**
              * @description tenant-slug/quiz-slug
              * @example acme/env-mastery
