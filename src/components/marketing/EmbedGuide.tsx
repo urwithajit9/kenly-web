@@ -4,38 +4,51 @@ import { CopyCode } from "@/components/ui/CopyCode";
 import { Button } from "@/components/ui/button";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { PageHeading } from "@/components/layout/PageHeading";
+import { embedTools } from "@/lib/embed-snippets";
 
 export function EmbedGuide() {
-  const [mode, setMode] = useState("Web component");
-  const snippets: Record<string, string> = {
-    "Web component":
-      '<script src="https://cdn.kenly.dev/widget.js" defer></script>\n<kenly-quiz quiz="acme/env-mastery" mode="modal" theme="auto"></kenly-quiz>',
-    React:
-      'import { KenlyQuiz } from "@kenly/react";\n\n<KenlyQuiz quiz="acme/env-mastery" mode="inline" />',
-    Iframe:
-      '<iframe src="https://kenly.dev/embed/acme/env-mastery" title="Acme environment quiz" width="100%" height="720"></iframe>',
-  };
+  const tools = embedTools();
+  const [active, setActive] = useState(tools[0]!.id);
+  const tool = tools.find((t) => t.id === active) ?? tools[0]!;
   return (
     <PublicLayout>
       <div className="mx-auto max-w-4xl px-4 py-12">
         <PageHeading
           eyebrow="Documentation / integration"
           title="Embed guide"
-          description="One quiz, wherever your developers are."
+          description="One quiz, wherever your developers are. Pick your docs tool."
         />
-        <div role="group" aria-label="Integration format" className="mb-4 flex flex-wrap gap-2">
-          {Object.keys(snippets).map((m) => (
+        <div role="tablist" aria-label="Docs tool" className="mb-4 flex flex-wrap gap-2">
+          {tools.map((t) => (
             <Button
-              key={m}
-              variant={mode === m ? "secondary" : "ghost"}
-              aria-pressed={mode === m}
-              onClick={() => setMode(m)}
+              key={t.id}
+              role="tab"
+              id={`tab-${t.id}`}
+              aria-selected={active === t.id}
+              aria-controls="embed-panel"
+              variant={active === t.id ? "secondary" : "ghost"}
+              onClick={() => setActive(t.id)}
             >
-              {m}
+              {t.name}
             </Button>
           ))}
         </div>
-        <CopyCode code={snippets[mode] ?? ""} label={mode} />
+        <div
+          role="tabpanel"
+          id="embed-panel"
+          aria-labelledby={`tab-${tool.id}`}
+          className="space-y-4"
+        >
+          <p className="text-sm text-muted-foreground">{tool.intro}</p>
+          {tool.steps.map((s) => (
+            <CopyCode key={s.label} code={s.code} label={s.label} />
+          ))}
+          <p className="text-sm text-muted-foreground">
+            Replace <code>your-workspace</code> with your workspace address, or leave out{" "}
+            <code>host</code> to run the quiz as Kenly's own. Quizzes run only on your workspace's
+            allowed domains; elsewhere the widget links to the quiz on kenly.dev.
+          </p>
+        </div>
         <section className="mt-10">
           <h2 className="mb-4 text-xl font-semibold">Content Security Policy</h2>
           <CopyCode
@@ -55,7 +68,8 @@ export function EmbedGuide() {
             <dl className="mt-4 space-y-3 text-sm">
               {[
                 ["inline", "Within your page"],
-                ["modal", "A dialog, or a bottom sheet on phones"],
+                ["modal", "A button that opens a dialog, or a bottom sheet on phones"],
+                ["nudge", "A corner card after a few seconds; closed cards stay away 30 days"],
                 ["page", "Hosted and iframe quiz pages"],
               ].map(([name, desc]) => (
                 <div key={name}>
@@ -77,6 +91,8 @@ export function EmbedGuide() {
               kenly:cta-click
               <br />
               kenly:badge
+              <br />
+              kenly:nudge, kenly:nudge-dismiss
             </p>
           </div>
         </section>
