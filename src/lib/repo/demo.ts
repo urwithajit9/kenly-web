@@ -1,6 +1,7 @@
 // In-memory stand-in for the backend, used when Supabase is not configured. Nothing leaves
 // the browser and everything resets on reload.
 import { normaliseText } from "@/lib/shared/upload";
+import { normaliseWebsite } from "@/lib/website";
 import { demoLeads, demoQuestions } from "@/lib/demo-data";
 import type {
   ProductName,
@@ -11,6 +12,8 @@ import type {
   SponsorLead,
   SponsorOffer,
   CtaRule,
+  HostPlacement,
+  HostableQuiz,
   Lead,
   Product,
   Question,
@@ -20,6 +23,12 @@ import type {
 } from "./types";
 
 const TENANT = "demo-tenant";
+const HOSTABLE: HostableQuiz[] = [
+  { quiz_id: "kq-env", ref: "kenly/env-and-secrets", title: "Environment files and secrets" },
+  { quiz_id: "kq-git", ref: "kenly/git-essentials", title: "Git essentials" },
+  { quiz_id: "kq-docker", ref: "kenly/docker", title: "Docker" },
+];
+let placements: HostPlacement[] = [];
 const uid = () => globalThis.crypto?.randomUUID?.() ?? `id-${Math.random().toString(36).slice(2)}`;
 const now = () => new Date().toISOString();
 const delay = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(v)), 30));
@@ -165,9 +174,22 @@ function pool() {
 export const demoRepo: Repo = {
   demo: true,
   listWorkspaces: () => delay(state.workspaces),
-  async createWorkspace(name, slug) {
+  async createWorkspace(name, slug, website) {
     const id = uid();
     state.workspaces.push({ id, name, slug, role: "owner" });
+    const url = normaliseWebsite(website);
+    if (url && !state.product)
+      state.product = {
+        id: uid(),
+        name,
+        target_url: url.href,
+        domain: url.host.replace(/^www\./, ""),
+        domain_token: "kenly-verify=demo",
+        domain_verified_at: null,
+        brand_color: "#4F46E5",
+        logo_url: null,
+        allowed_origins: [url.origin],
+      };
     return id;
   },
   getProduct: () => delay(state.product),
@@ -400,5 +422,36 @@ export const demoRepo: Repo = {
         impressions: 240 - i * 40,
         clicks: 18 - i * 3,
       })),
+    ),
+  listHostable: async () => delay(HOSTABLE),
+  listPlacements: async () => delay(placements),
+  async savePlacement(_t, input, id) {
+    if (input.next_quiz_ids.includes(input.quiz_id))
+      throw new Error("A quiz cannot be its own next badge");
+    const prev = placements.find((p) => p.id === id);
+    const row: HostPlacement = { ...input, id: id ?? uid(), status: prev?.status ?? "active" };
+    placements = prev ? placements.map((p) => (p.id === id ? row : p)) : [...placements, row];
+    return delay(row);
+  },
+  async setPlacementStatus(id, status) {
+    placements = placements.map((p) => (p.id === id ? { ...p, status } : p));
+  },
+  async deletePlacement(id) {
+    placements = placements.filter((p) => p.id !== id);
+  },
+  hostStats: async () =>
+    delay(
+      placements.map((p, i) => {
+        const q = HOSTABLE.find((h) => h.quiz_id === p.quiz_id)!;
+        return {
+          quiz_id: q.quiz_id,
+          ref: q.ref,
+          title: q.title,
+          started: 120 - i * 30,
+          completed: 90 - i * 20,
+          passed: 61 - i * 10,
+          badges: 34 - i * 6,
+        };
+      }),
     ),
 };

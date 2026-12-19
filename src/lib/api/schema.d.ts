@@ -1409,6 +1409,7 @@ export interface components {
             total: number;
             passed: boolean;
             flagged: boolean;
+            flag_info: components["schemas"]["FlagInfo"];
             band: components["schemas"]["Band"];
             cta: components["schemas"]["Cta"];
             missed: components["schemas"]["MissedQuestion"][];
@@ -1418,6 +1419,16 @@ export interface components {
             recommendations: components["schemas"]["Recommendation"][];
             host: components["schemas"]["HostResult"];
         };
+        FlagInfo: {
+            reasons: {
+                code: components["schemas"]["FlagCode"];
+                message: string;
+            }[];
+            /** Format: date-time */
+            retry_at: string | null;
+        } | null;
+        /** @enum {string} */
+        FlagCode: "cooldown" | "too_fast" | "over_time" | "repeat_client";
         /** @enum {string} */
         Band: "<60" | "60-79" | "80+";
         Cta: {

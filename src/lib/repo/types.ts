@@ -221,10 +221,39 @@ export interface UpsertResult {
   errors: string[];
 }
 
+/** A quiz this workspace may host: its own, or published and listed in the directory. */
+export interface HostableQuiz {
+  quiz_id: string;
+  ref: string;
+  title: string;
+}
+export interface HostPlacement {
+  id: string;
+  quiz_id: string;
+  headline: string;
+  body: string | null;
+  cta_type: "link" | "command" | "signup";
+  cta_label: string;
+  cta_value: string;
+  next_quiz_ids: string[];
+  status: "active" | "paused";
+}
+export type HostPlacementInput = Omit<HostPlacement, "id" | "status">;
+export interface HostStat {
+  quiz_id: string;
+  ref: string;
+  title: string;
+  started: number;
+  completed: number;
+  passed: number;
+  badges: number;
+}
+
 export interface Repo {
   readonly demo: boolean;
   listWorkspaces(): Promise<Workspace[]>;
-  createWorkspace(name: string, slug: string): Promise<string>;
+  /** Creates the workspace and its product (name and website) in one step. */
+  createWorkspace(name: string, slug: string, website: string): Promise<string>;
 
   getProduct(tenantId: string): Promise<Product | null>;
   saveProduct(tenantId: string, input: ProductInput, id?: string): Promise<Product>;
@@ -288,6 +317,14 @@ export interface Repo {
   deleteOffer(id: string): Promise<void>;
   /** Impressions and clicks per offer and placement over the last `days` days. */
   offerStats(tenantId: string, days: number): Promise<OfferStat[]>;
+
+  /** Hosting (plan 6): run other workspaces' quizzes on your site with your own card. */
+  listHostable(tenantId: string): Promise<HostableQuiz[]>;
+  listPlacements(tenantId: string): Promise<HostPlacement[]>;
+  savePlacement(tenantId: string, input: HostPlacementInput, id?: string): Promise<HostPlacement>;
+  setPlacementStatus(id: string, status: HostPlacement["status"]): Promise<void>;
+  deletePlacement(id: string): Promise<void>;
+  hostStats(tenantId: string, days: number): Promise<HostStat[]>;
   /** Opt-ins for the workspace's own offers (owners and admins). */
   listSponsorLeads(tenantId: string): Promise<SponsorLead[]>;
   deleteSponsorLead(id: string): Promise<void>;
