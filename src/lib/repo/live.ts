@@ -2,6 +2,7 @@ import { api, bearer, unwrap } from "@/lib/api";
 import { normaliseText } from "@/lib/shared/upload";
 import { supabase } from "@/lib/supabase";
 import { accessToken, check } from "./live-util";
+import { liveHosting } from "./live-hosting";
 import { liveSettings } from "./live-settings";
 import { liveSponsors } from "./live-sponsors";
 import type { CtaRule, PoolCount, Product, Question, Quiz, Repo, Workspace } from "./types";
@@ -29,8 +30,10 @@ export const liveRepo: Repo = {
       (r) => ({ ...r.tenants, role: r.role }),
     );
   },
-  async createWorkspace(name, slug) {
-    return check(await supabase().rpc("create_tenant", { p_name: name, p_slug: slug })) as string;
+  async createWorkspace(name, slug, website) {
+    return check(
+      await supabase().rpc("create_tenant", { p_name: name, p_slug: slug, p_website: website }),
+    ) as string;
   },
 
   async getProduct(tenantId) {
@@ -171,4 +174,5 @@ export const liveRepo: Repo = {
 
   ...liveSettings,
   ...liveSponsors,
+  ...liveHosting,
 };

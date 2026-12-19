@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
 import { repo } from "@/lib/repo";
 import { supabase } from "@/lib/supabase";
+import { normaliseWebsite } from "@/lib/website";
 
 function Shell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -93,21 +94,31 @@ export function CreateWorkspace({ onDone }: { onDone?: () => void }) {
   const { refreshWorkspaces, selectWorkspace, signOut } = useAuth();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
+  const [website, setWebsite] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setError("");
+    const site = normaliseWebsite(website);
+    if (!site) {
+      setError("Enter your product's website, like https://example.com.");
+      return;
+    }
+    setBusy(true);
     try {
-      const id = await repo.createWorkspace(name.trim(), slug);
+      const id = await repo.createWorkspace(name.trim(), slug, site.href);
       await refreshWorkspaces();
       selectWorkspace(id);
       onDone?.();
     } catch (x) {
       const m = (x as Error).message;
       setError(
-        m.includes("duplicate") || m.includes("unique") ? "That address is taken, try another." : m,
+        m.includes("duplicate") || m.includes("unique")
+          ? "That address is taken, try another."
+          : m.includes("website must be")
+            ? "Enter your product's website, like https://example.com."
+            : m,
       );
     } finally {
       setBusy(false);
@@ -116,7 +127,8 @@ export function CreateWorkspace({ onDone }: { onDone?: () => void }) {
   return (
     <Shell title="Create your workspace">
       <p className="mt-2 text-sm text-muted-foreground">
-        A workspace holds your product, quizzes and leads. The address appears in your quiz links.
+        A workspace holds your product, quizzes and leads. The address appears in your quiz links;
+        quizzes can run on your website once it is set.
       </p>
       <form onSubmit={submit} className="mt-6 space-y-4">
         <label className="block text-sm">
@@ -140,6 +152,23 @@ export function CreateWorkspace({ onDone }: { onDone?: () => void }) {
           />
           <span className="mt-1 block text-xs text-muted-foreground">
             kenly.dev/q/{slug || "your-name"}/…
+          </span>
+        </label>
+        <label className="block text-sm">
+          Product website
+          <Input
+            className="mt-2"
+            required
+            type="text"
+            inputMode="url"
+            autoComplete="url"
+            placeholder="https://example.com"
+            maxLength={300}
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+          />
+          <span className="mt-1 block text-xs text-muted-foreground">
+            Quizzes can be embedded on this site. Add more domains later in Settings.
           </span>
         </label>
         {error && (

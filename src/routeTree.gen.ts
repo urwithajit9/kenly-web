@@ -18,6 +18,7 @@ import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAnalyticsRouteImport } from './routes/app.analytics'
+import { Route as AppHostingRouteImport } from './routes/app.hosting'
 import { Route as AppLeadsRouteImport } from './routes/app.leads'
 import { Route as AppQuestionsRouteImport } from './routes/app.questions'
 import { Route as AppQuizRouteImport } from './routes/app.quiz'
@@ -77,6 +78,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAnalyticsRoute = AppAnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHostingRoute = AppHostingRouteImport.update({
+  id: '/hosting',
+  path: '/hosting',
   getParentRoute: () => AppRoute,
 } as any)
 const AppLeadsRoute = AppLeadsRouteImport.update({
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/analytics': typeof AppAnalyticsRoute
+  '/app/hosting': typeof AppHostingRoute
   '/app/leads': typeof AppLeadsRoute
   '/app/questions': typeof AppQuestionsRoute
   '/app/quiz': typeof AppQuizRoute
@@ -187,6 +194,7 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/analytics': typeof AppAnalyticsRoute
+  '/app/hosting': typeof AppHostingRoute
   '/app/leads': typeof AppLeadsRoute
   '/app/questions': typeof AppQuestionsRoute
   '/app/quiz': typeof AppQuizRoute
@@ -214,6 +222,7 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/analytics': typeof AppAnalyticsRoute
+  '/app/hosting': typeof AppHostingRoute
   '/app/leads': typeof AppLeadsRoute
   '/app/questions': typeof AppQuestionsRoute
   '/app/quiz': typeof AppQuizRoute
@@ -242,6 +251,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/app/analytics'
+    | '/app/hosting'
     | '/app/leads'
     | '/app/questions'
     | '/app/quiz'
@@ -265,6 +275,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/app/analytics'
+    | '/app/hosting'
     | '/app/leads'
     | '/app/questions'
     | '/app/quiz'
@@ -291,6 +302,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/app/analytics'
+    | '/app/hosting'
     | '/app/leads'
     | '/app/questions'
     | '/app/quiz'
@@ -387,6 +399,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/app/analytics'
       preLoaderRoute: typeof AppAnalyticsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/hosting': {
+      id: '/app/hosting'
+      path: '/hosting'
+      fullPath: '/app/hosting'
+      preLoaderRoute: typeof AppHostingRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/leads': {
@@ -499,6 +518,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAnalyticsRoute: typeof AppAnalyticsRoute
+  AppHostingRoute: typeof AppHostingRoute
   AppLeadsRoute: typeof AppLeadsRoute
   AppQuestionsRoute: typeof AppQuestionsRoute
   AppQuizRoute: typeof AppQuizRoute
@@ -510,6 +530,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAnalyticsRoute: AppAnalyticsRoute,
+  AppHostingRoute: AppHostingRoute,
   AppLeadsRoute: AppLeadsRoute,
   AppQuestionsRoute: AppQuestionsRoute,
   AppQuizRoute: AppQuizRoute,
