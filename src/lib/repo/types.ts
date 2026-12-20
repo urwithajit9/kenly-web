@@ -61,6 +61,13 @@ export interface Quiz {
   modules: QuizModules;
   sponsor_sources: SponsorSources;
 }
+/** A quiz in the switcher list. */
+export type QuizSummary = Pick<Quiz, "id" | "title" | "slug" | "status">;
+/** How many live quizzes a workspace has and may have (null = unlimited). */
+export interface QuizAllowance {
+  used: number;
+  max: number | null;
+}
 export type QuizInput = Pick<Quiz, "title" | "description" | "slug" | "config"> & {
   modules?: QuizModules;
   sponsor_sources?: SponsorSources;
@@ -274,7 +281,13 @@ export interface Repo {
     productId: string,
   ): Promise<{ verified: boolean; method: string | null; token: string }>;
 
+  /** The quiz chosen in the switcher, or the oldest live one. */
   getQuiz(tenantId: string): Promise<Quiz | null>;
+  /** Live (draft and published) quizzes, oldest first. */
+  listQuizzes(tenantId: string): Promise<QuizSummary[]>;
+  quizAllowance(tenantId: string): Promise<QuizAllowance>;
+  /** A new draft quiz on the workspace's product; refused past the workspace's limit. */
+  createQuiz(tenantId: string): Promise<Quiz>;
   saveQuiz(tenantId: string, productId: string, input: QuizInput, id?: string): Promise<Quiz>;
   publishQuiz(quizId: string): Promise<void>;
   requestListing(quizId: string): Promise<void>;

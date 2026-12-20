@@ -17,6 +17,7 @@ import {
 import { Logo } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/brand/ThemeToggle";
 import { CreateWorkspace, SignIn } from "@/components/admin/AuthScreens";
+import { QuizSwitcher } from "@/components/admin/QuizSwitcher";
 import { DemoNotice } from "@/components/layout/PageHeading";
 import { Button } from "@/components/ui/button";
 import { AuthProvider, useAuth } from "@/lib/auth";
@@ -109,6 +110,7 @@ function Frame({ children, onNewWorkspace }: { children: ReactNode; onNewWorkspa
             <Plus />
             New workspace
           </Button>
+          <QuizSwitcher />
           <nav aria-label="Admin navigation" className="flex flex-wrap gap-1 lg:flex-col">
             {navigation.map(({ to, label, icon: Icon }) => (
               <Button key={to} asChild variant="ghost" className="justify-start">

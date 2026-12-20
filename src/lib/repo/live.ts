@@ -1,11 +1,22 @@
 import { api, bearer, unwrap } from "@/lib/api";
 import { normaliseText } from "@/lib/shared/upload";
+import { DEFAULT_QUIZ_CONFIG } from "@/lib/shared/limits";
+import { nextQuizSlug, pickQuiz, selectedQuizId } from "@/lib/quiz-selection";
 import { supabase } from "@/lib/supabase";
 import { accessToken, check } from "./live-util";
 import { liveHosting } from "./live-hosting";
 import { liveSettings } from "./live-settings";
 import { liveSponsors } from "./live-sponsors";
-import type { CtaRule, PoolCount, Product, Question, Quiz, Repo, Workspace } from "./types";
+import type {
+  CtaRule,
+  PoolCount,
+  Product,
+  Question,
+  Quiz,
+  QuizSummary,
+  Repo,
+  Workspace,
+} from "./types";
 
 const PRODUCT_COLS =
   "id, name, target_url, domain, domain_token, domain_verified_at, brand_color, logo_url, allowed_origins";
@@ -13,6 +24,17 @@ const QUIZ_COLS =
   "id, product_id, title, description, slug, status, directory_status, config, modules, sponsor_sources";
 const QUESTION_COLS =
   "id, external_id, level, question_text, options, correct_index, explanation, product_hook, topics, status";
+
+async function listLiveQuizzes(tenantId: string): Promise<QuizSummary[]> {
+  return (check(
+    await supabase()
+      .from("quizzes")
+      .select("id, title, slug, status")
+      .eq("tenant_id", tenantId)
+      .neq("status", "archived")
+      .order("created_at"),
+  ) ?? []) as QuizSummary[];
+}
 
 export const liveRepo: Repo = {
   demo: false,
@@ -90,10 +112,48 @@ export const liveRepo: Repo = {
         .select(QUIZ_COLS)
         .eq("tenant_id", tenantId)
         .neq("status", "archived")
+        .order("created_at"),
+    ) as Quiz[] | null;
+    return pickQuiz(rows ?? [], selectedQuizId(tenantId));
+  },
+  async listQuizzes(tenantId) {
+    return listLiveQuizzes(tenantId);
+  },
+  async quizAllowance(tenantId) {
+    const used = (await listLiveQuizzes(tenantId)).length;
+    // Before the limit migration the column doesn't exist: show no limit rather than fail.
+    const { data } = await supabase()
+      .from("tenants")
+      .select("max_quizzes")
+      .eq("id", tenantId)
+      .limit(1);
+    const max = (data?.[0] as { max_quizzes?: number | null } | undefined)?.max_quizzes ?? null;
+    return { used, max };
+  },
+  async createQuiz(tenantId) {
+    const [p] = (check(
+      await supabase()
+        .from("products")
+        .select("id")
+        .eq("tenant_id", tenantId)
         .order("created_at")
         .limit(1),
-    );
-    return (rows?.[0] as Quiz | undefined) ?? null;
+    ) ?? []) as { id: string }[];
+    if (!p) throw new Error("Save your product in Setup first.");
+    const all = (check(await supabase().from("quizzes").select("slug").eq("tenant_id", tenantId)) ??
+      []) as { slug: string }[];
+    const r = await supabase()
+      .from("quizzes")
+      .insert({
+        tenant_id: tenantId,
+        product_id: p.id,
+        title: "New quiz",
+        slug: nextQuizSlug(all.map((q) => q.slug)),
+        config: { ...DEFAULT_QUIZ_CONFIG },
+      })
+      .select(QUIZ_COLS)
+      .single();
+    return check(r) as Quiz;
   },
   async saveQuiz(tenantId, productId, input, id) {
     const db = supabase().from("quizzes");

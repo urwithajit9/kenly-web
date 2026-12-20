@@ -236,6 +236,23 @@ export const demoRepo: Repo = {
     return { verified: false, method: null, token: state.product?.domain_token ?? "" };
   },
   getQuiz: () => delay(state.quiz),
+  listQuizzes: async () =>
+    delay(
+      state.quiz
+        ? [
+            {
+              id: state.quiz.id,
+              title: state.quiz.title,
+              slug: state.quiz.slug,
+              status: state.quiz.status,
+            },
+          ]
+        : [],
+    ),
+  quizAllowance: async () => delay({ used: state.quiz ? 1 : 0, max: 3 }),
+  async createQuiz() {
+    throw new Error("The demo workspace has one quiz. Sign in to add more.");
+  },
   async saveQuiz(_t, productId, input) {
     state.quiz = {
       ...(state.quiz ?? { id: uid(), status: "draft", directory_status: "unlisted" }),
