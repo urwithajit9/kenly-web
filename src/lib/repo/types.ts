@@ -1,3 +1,4 @@
+import type { Schemas } from "@/lib/api";
 // The admin app talks to one Repo. LiveRepo uses Supabase under RLS plus a few API calls;
 // DemoRepo keeps everything in memory so the admin can be explored without a backend.
 import type { UploadQuestion } from "@/lib/shared/upload";
@@ -249,6 +250,15 @@ export interface HostStat {
   badges: number;
 }
 
+export type GenerateJob = Schemas["GenerateJob"];
+export interface GenerateRequest {
+  url: string;
+  kind: "tool" | "domain";
+  subject?: string;
+  counts: [number, number, number];
+  products?: string[];
+}
+
 export interface Repo {
   readonly demo: boolean;
   listWorkspaces(): Promise<Workspace[]>;
@@ -257,6 +267,9 @@ export interface Repo {
 
   getProduct(tenantId: string): Promise<Product | null>;
   saveProduct(tenantId: string, input: ProductInput, id?: string): Promise<Product>;
+  /** Plan 7: draft questions for a quiz from a docs site (kenly-qgen on Modal), then follow the job. */
+  startGeneration(quizId: string, body: GenerateRequest): Promise<GenerateJob>;
+  getGeneration(jobId: string): Promise<GenerateJob>;
   verifyDomain(
     productId: string,
   ): Promise<{ verified: boolean; method: string | null; token: string }>;

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plus, Upload } from "lucide-react";
+import { GenerateFromDocs } from "./GenerateFromDocs";
 import { NearDuplicates } from "./NearDuplicates";
 import { QuestionRow } from "./QuestionRow";
 import { findNearDuplicates, type NearDuplicate } from "@/lib/similarity";
@@ -16,6 +17,7 @@ export function Questions({ compact = false }: { compact?: boolean }) {
   const quizId = quiz.data?.id;
   const questions = useTenantQuery("questions", () => repo.listQuestions(quizId!), !!quizId);
   const pools = useTenantQuery("pools", () => repo.poolCounts(quizId!), !!quizId);
+  const product = useTenantQuery("product", repo.getProduct);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [report, setReport] = useState<{ notice: string; errors: string[] }>({
     notice: "",
@@ -39,8 +41,10 @@ export function Questions({ compact = false }: { compact?: boolean }) {
 
   async function importFile(file?: File) {
     if (!file) return;
-    const text = await file.text();
-    const parsed = parseUpload(text, detectFormat(file.name, text));
+    await importText(await file.text(), file.name);
+  }
+  async function importText(text: string, name: string) {
+    const parsed = parseUpload(text, detectFormat(name, text));
     const errors = parsed.errors.map((e) => (e.row ? `Row ${e.row}: ${e.message}` : e.message));
     if (!parsed.questions.length)
       return setReport({
@@ -123,6 +127,11 @@ export function Questions({ compact = false }: { compact?: boolean }) {
             onChange={(e) => void importFile(e.target.files?.[0])}
           />
         </label>
+        <GenerateFromDocs
+          quizId={quizId}
+          defaultUrl={product.data?.target_url ?? ""}
+          onImport={(md) => importText(md, "generated.md")}
+        />
       </div>
       <p className="mb-4 text-xs text-muted-foreground">
         Re-uploading a file with the same ids updates those questions instead of duplicating them.
