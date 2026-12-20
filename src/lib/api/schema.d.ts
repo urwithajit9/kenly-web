@@ -1269,6 +1269,131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/quizzes/{id}/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft questions for a quiz from a docs site (kenly-qgen) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GenerateBody"];
+                };
+            };
+            responses: {
+                /** @description Started */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GenerateJob"];
+                    };
+                };
+                /** @description Not an editor, or not your site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Daily limit reached */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Generation is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/generate/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Follow a generation job; the draft Markdown when done */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GenerateJob"];
+                    };
+                };
+                /** @description Not a member */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No such job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/leads": {
         parameters: {
             query?: never;
@@ -1638,6 +1763,43 @@ export interface components {
             /** Format: uuid */
             tenant_id: string;
             name: string;
+        };
+        GenerateJob: {
+            id: string;
+            /** @enum {string} */
+            status: "running" | "done" | "failed";
+            url: string;
+            created_at: string;
+            markdown: string | null;
+            report: {
+                [key: string]: unknown;
+            } | null;
+            error: string | null;
+        };
+        GenerateBody: {
+            /** Format: uri */
+            url: string;
+            /**
+             * @default tool
+             * @enum {string}
+             */
+            kind: "tool" | "domain";
+            /** @default  */
+            subject: string;
+            /**
+             * @default [
+             *       15,
+             *       24,
+             *       30
+             *     ]
+             */
+            counts: [
+                number,
+                number,
+                number
+            ];
+            /** @default [] */
+            products: string[];
         };
         LeadExportItem: {
             email: string;

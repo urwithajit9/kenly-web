@@ -57,6 +57,23 @@ export const liveRepo: Repo = {
           .single();
     return check(r) as Product;
   },
+  async startGeneration(quizId, body) {
+    return unwrap(
+      api.POST("/v1/admin/quizzes/{id}/generate", {
+        params: { path: { id: quizId } },
+        body: { subject: "", products: [], ...body },
+        ...bearer(await accessToken()),
+      }),
+    );
+  },
+  async getGeneration(jobId) {
+    return unwrap(
+      api.GET("/v1/admin/generate/{id}", {
+        params: { path: { id: jobId } },
+        ...bearer(await accessToken()),
+      }),
+    );
+  },
   async verifyDomain(productId) {
     return unwrap(
       api.POST("/v1/admin/products/{id}/verify-domain", {

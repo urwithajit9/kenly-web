@@ -12,6 +12,7 @@ import type {
   SponsorLead,
   SponsorOffer,
   CtaRule,
+  GenerateJob,
   HostPlacement,
   HostableQuiz,
   Lead,
@@ -29,6 +30,8 @@ const HOSTABLE: HostableQuiz[] = [
   { quiz_id: "kq-docker", ref: "kenly/docker", title: "Docker" },
 ];
 let placements: HostPlacement[] = [];
+let demoJob: GenerateJob | null = null;
+let demoPolls = 0;
 const uid = () => globalThis.crypto?.randomUUID?.() ?? `id-${Math.random().toString(36).slice(2)}`;
 const now = () => new Date().toISOString();
 const delay = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(v)), 30));
@@ -204,6 +207,30 @@ export const demoRepo: Repo = {
       ...input,
     } as Product;
     return delay(state.product);
+  },
+  async startGeneration(_quizId, body) {
+    demoJob = {
+      id: "fc-demo",
+      status: "running",
+      url: body.url,
+      created_at: new Date().toISOString(),
+      markdown: null,
+      report: null,
+      error: null,
+    };
+    demoPolls = 0;
+    return delay(demoJob);
+  },
+  async getGeneration() {
+    if (demoJob && ++demoPolls >= 2)
+      demoJob = {
+        ...demoJob,
+        status: "done",
+        report: { drafted: 4, passed: 3 },
+        markdown:
+          "## [Beginner] demo-b01\nWhich file lists every variable a project needs, without real values?\n- [x] `.env.example`\n- [ ] `.env`\n- [ ] `.env.local`\n- [ ] `.gitignore`\n> Explanation: The example file is committed and documents the names; the real values stay in the ignored .env.\n> Topics: env\n",
+      };
+    return delay(demoJob!);
   },
   async verifyDomain() {
     return { verified: false, method: null, token: state.product?.domain_token ?? "" };
