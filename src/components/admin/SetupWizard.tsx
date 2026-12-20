@@ -95,7 +95,7 @@ export function SetupWizard() {
         quiz.data?.id,
       );
     },
-    ["product", "quiz", "pools", "cta"],
+    ["product", "quiz", "quizzes", "allowance", "pools", "cta"],
   );
   const publish = useAction(() => repo.publishQuiz(quiz.data!.id), ["quiz"]);
   const listing = useAction(() => repo.requestListing(quiz.data!.id), ["quiz"]);

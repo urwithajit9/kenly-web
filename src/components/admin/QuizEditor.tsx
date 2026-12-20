@@ -51,7 +51,7 @@ export function QuizEditor() {
         },
         quiz.data!.id,
       ),
-    ["quiz", "pools"],
+    ["quiz", "quizzes", "pools"],
   );
 
   if (quiz.isLoading)

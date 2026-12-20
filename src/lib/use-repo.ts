@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
+import { useSelectedQuizId } from "@/lib/quiz-selection";
 
-/** Query scoped to the current workspace; the key always includes the tenant id. */
+/**
+ * Query scoped to the current workspace. The key includes the tenant id and the quiz
+ * chosen in the switcher, so every page refetches when either changes.
+ */
 export function useTenantQuery<T>(
   key: string,
   fn: (tenantId: string) => Promise<T>,
@@ -9,8 +13,9 @@ export function useTenantQuery<T>(
 ) {
   const { workspace } = useAuth();
   const tenantId = workspace?.id ?? "";
+  const quizId = useSelectedQuizId(tenantId);
   return useQuery({
-    queryKey: [key, tenantId],
+    queryKey: [key, tenantId, quizId],
     queryFn: () => fn(tenantId),
     enabled: enabled && !!tenantId,
   });
