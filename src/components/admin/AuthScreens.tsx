@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { signInWaitSeconds } from "@/lib/setup-helpers";
 import { LogIn, Mail } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
@@ -20,20 +21,51 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
+/** Supabase sends one sign-in link per address per minute. */
+const RESEND_SECONDS = 60;
+
 export function SignIn() {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [wait, setWait] = useState(0);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearInterval(timer.current), []);
   const redirectTo = typeof window === "undefined" ? undefined : `${window.location.origin}/app`;
+
+  function countdown(seconds: number) {
+    window.clearInterval(timer.current);
+    setWait(seconds);
+    timer.current = window.setInterval(() => {
+      setWait((w) => {
+        if (w <= 1) window.clearInterval(timer.current);
+        return Math.max(0, w - 1);
+      });
+    }, 1000);
+  }
+
   async function magicLink(e: React.FormEvent) {
     e.preventDefault();
+    if (wait > 0) return;
     setState("sending");
     const { error } = await supabase().auth.signInWithOtp({
       email,
       options: redirectTo ? { emailRedirectTo: redirectTo } : {},
     });
-    if (error) return (setState("error"), setMessage(error.message));
+    if (error) {
+      const secs = signInWaitSeconds(error.message);
+      if (secs !== null) {
+        // Not a failure: a link for this address went out moments ago.
+        setState("sent");
+        countdown(secs);
+        return;
+      }
+      setState("error");
+      setMessage(error.message);
+      return;
+    }
     setState("sent");
+    countdown(RESEND_SECONDS);
   }
   async function github() {
     const { error } = await supabase().auth.signInWithOAuth({
@@ -66,13 +98,19 @@ export function SignIn() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
-        <Button type="submit" className="w-full" disabled={state === "sending"}>
+        <Button type="submit" className="w-full" disabled={state === "sending" || wait > 0}>
           <Mail />
-          Email me a sign-in link
+          {wait > 0
+            ? `Send another link in ${wait} s`
+            : state === "sent"
+              ? "Send another link"
+              : "Email me a sign-in link"}
         </Button>
       </form>
-      <p role="status" className="mt-4 text-sm text-muted-foreground">
-        {state === "sent" ? `Check ${email} for your sign-in link.` : ""}
+      <p role="status" aria-live="polite" className="mt-4 text-sm text-muted-foreground">
+        {state === "sent"
+          ? `A sign-in link is on its way to ${email}. Open the newest email from noreply@kenly.dev (check spam); each new link replaces the last.`
+          : ""}
       </p>
       {state === "error" && (
         <p role="alert" className="mt-2 text-sm text-destructive">

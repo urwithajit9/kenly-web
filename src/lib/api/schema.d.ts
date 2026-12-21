@@ -1133,10 +1133,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Check DNS TXT or meta tag domain proof */
+        /** Check DNS TXT or meta tag domain proof (?recheck=1 to look again) */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    recheck?: "1";
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1155,6 +1157,55 @@ export interface paths {
                     };
                 };
                 /** @description Not a member */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/check-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Is an address reachable? (Setup form) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CheckUrlBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CheckUrlResult"];
+                    };
+                };
+                /** @description Not an editor */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1792,6 +1843,21 @@ export interface components {
             /** @enum {string|null} */
             method: "dns" | "meta" | null;
             token: string;
+            verified_at: string | null;
+            found_now: boolean | null;
+        };
+        CheckUrlResult: {
+            ok: boolean;
+            status: number | null;
+            final_url: string;
+            ms: number;
+            error: string | null;
+        };
+        CheckUrlBody: {
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: uri */
+            url: string;
         };
         ApiKeyCreateResponse: {
             /** Format: uuid */

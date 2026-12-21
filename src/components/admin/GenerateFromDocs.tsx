@@ -23,11 +23,14 @@ export function GenerateFromDocs({
   defaultUrl,
   productHosts,
   onImport,
+  onOpen,
 }: {
   quiz: { id: string; title: string; slug: string };
   defaultUrl: string;
   productHosts: string[];
   onImport: (markdown: string) => Promise<void>;
+  /** Called when the panel opens, so the page can clear messages from other actions. */
+  onOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState(defaultUrl);
@@ -157,7 +160,13 @@ export function GenerateFromDocs({
 
   if (!open)
     return (
-      <Button variant="outline" onClick={() => setOpen(true)}>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setOpen(true);
+          onOpen?.();
+        }}
+      >
         <Sparkles /> Generate from docs
       </Button>
     );

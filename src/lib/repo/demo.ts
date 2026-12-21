@@ -269,8 +269,31 @@ export const demoRepo: Repo = {
     return delay(demoJob!);
   },
   async verifyDomain() {
-    return { verified: false, method: null, token: state.product?.domain_token ?? "" };
+    return {
+      verified: false,
+      method: null,
+      token: state.product?.domain_token ?? "",
+      verified_at: null,
+      found_now: null,
+    };
   },
+  async checkUrl(_tenantId, url) {
+    const ok = /^https:\/\/[^/]+\.[^/]+/.test(url);
+    return delay({
+      ok,
+      status: ok ? 200 : null,
+      final_url: url,
+      ms: 120,
+      error: ok ? null : "Use a public https:// address",
+    });
+  },
+  async archiveQuiz() {
+    throw new Error("The demo workspace keeps its one quiz.");
+  },
+  async restoreQuiz() {
+    throw new Error("The demo workspace keeps its one quiz.");
+  },
+  listArchivedQuizzes: async () => delay([]),
   getQuiz: () => delay(state.quiz),
   listQuizzes: async () =>
     delay(

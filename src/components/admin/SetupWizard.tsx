@@ -1,7 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ArrowRight, Check, Circle } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Circle,
+  Loader2,
+} from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import {
   productSchema,
@@ -22,6 +30,7 @@ import { useAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { repo } from "@/lib/repo";
 import { DEFAULT_QUIZ_CONFIG } from "@/lib/shared/limits";
+import { contrastNote, isHex, slugify } from "@/lib/setup-helpers";
 import { errorText, useAction, useTenantQuery } from "@/lib/use-repo";
 
 const steps = ["Product", "Questions", "Integration", "Launch"];
@@ -69,6 +78,33 @@ export function SetupWizard() {
       quiz_slug: q?.slug ?? "",
     });
   }, [product.isFetched, quiz.isFetched, product.data, quiz.data, form]);
+
+  // The quiz address follows the title until someone edits the address by hand.
+  const slugEdited = useRef(false);
+  const title = form.watch("quiz_title");
+  const slug = form.watch("quiz_slug");
+  const colour = form.watch("brand_color");
+  useEffect(() => {
+    if (!quiz.isFetched) return;
+    const q = quiz.data;
+    // An existing quiz whose address isn't its title's slug was named by hand: leave it alone.
+    slugEdited.current = !!q?.slug && q.slug !== slugify(q.title);
+  }, [quiz.isFetched, quiz.data]);
+  useEffect(() => {
+    if (slugEdited.current) return;
+    const next = slugify(title ?? "");
+    if (next && next !== form.getValues("quiz_slug"))
+      form.setValue("quiz_slug", next, { shouldValidate: true });
+  }, [title, form]);
+
+  const urlCheck = useAction((url: string) => repo.checkUrl(tenantId, url));
+  const lastChecked = useRef("");
+  function checkUrl() {
+    const url = form.getValues("target_url").trim();
+    if (!/^https:\/\//.test(url) || url === lastChecked.current) return;
+    lastChecked.current = url;
+    urlCheck.mutate(url);
+  }
 
   const save = useAction(
     async (v: ProductForm) => {
@@ -139,22 +175,79 @@ export function SetupWizard() {
           className="max-w-3xl space-y-6"
         >
           <div className="grid gap-5 sm:grid-cols-2">
-            {fields.map(([key, label, ph]) => (
-              <label key={key} className="block text-sm">
-                {label}
-                <Input
-                  className="mt-2"
-                  placeholder={ph}
-                  {...form.register(key)}
-                  aria-invalid={!!form.formState.errors[key]}
-                />
-                {form.formState.errors[key] && (
-                  <span role="alert" className="mt-1 block text-destructive">
-                    {form.formState.errors[key]?.message}
-                  </span>
-                )}
-              </label>
-            ))}
+            {fields.map(([key, label, ph]) => {
+              const reg = form.register(
+                key,
+                key === "quiz_slug"
+                  ? { onChange: () => (slugEdited.current = true) }
+                  : key === "target_url"
+                    ? { onBlur: checkUrl }
+                    : undefined,
+              );
+              return (
+                <label key={key} className="block text-sm">
+                  {label}
+                  {key === "brand_color" ? (
+                    <div className="mt-2 flex items-center gap-2">
+                      <input
+                        type="color"
+                        aria-label="Pick the brand colour"
+                        className="tap h-10 w-12 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
+                        value={isHex(colour) ? colour.toLowerCase() : "#4f46e5"}
+                        onChange={(e) =>
+                          form.setValue("brand_color", e.target.value.toUpperCase(), {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          })
+                        }
+                      />
+                      <Input
+                        placeholder={ph}
+                        {...reg}
+                        aria-invalid={!!form.formState.errors[key]}
+                      />
+                      <span
+                        aria-hidden
+                        className="hidden h-10 shrink-0 items-center rounded-md px-3 text-xs font-medium text-white sm:flex"
+                        style={{ background: isHex(colour) ? colour : "transparent" }}
+                      >
+                        Button
+                      </span>
+                    </div>
+                  ) : (
+                    <Input
+                      className="mt-2"
+                      placeholder={ph}
+                      {...reg}
+                      aria-invalid={!!form.formState.errors[key]}
+                    />
+                  )}
+                  {form.formState.errors[key] && (
+                    <span role="alert" className="mt-1 block text-destructive">
+                      {form.formState.errors[key]?.message}
+                    </span>
+                  )}
+                  {key === "brand_color" && !form.formState.errors[key] && contrastNote(colour) && (
+                    <span
+                      className={`mt-1 block text-xs ${contrastNote(colour)!.ok ? "text-muted-foreground" : "text-amber-600 dark:text-amber-400"}`}
+                    >
+                      {contrastNote(colour)!.text}
+                    </span>
+                  )}
+                  {key === "target_url" && (
+                    <UrlStatus
+                      check={urlCheck}
+                      onRetry={() => ((lastChecked.current = ""), checkUrl())}
+                    />
+                  )}
+                  {key === "quiz_slug" && !form.formState.errors[key] && slug && (
+                    <span className="mt-1 block break-all text-xs text-muted-foreground">
+                      kenly.dev/q/{workspace!.slug}/{slug}
+                    </span>
+                  )}
+                </label>
+              );
+            })}
           </div>
           <label className="block text-sm">
             Sites allowed to embed the quiz
@@ -272,5 +365,48 @@ export function SetupWizard() {
         </div>
       )}
     </>
+  );
+}
+
+/** The product URL's reachability, under its field. */
+function UrlStatus({
+  check,
+  onRetry,
+}: {
+  check: ReturnType<typeof useAction<string, Awaited<ReturnType<typeof repo.checkUrl>>>>;
+  onRetry: () => void;
+}) {
+  if (check.isPending)
+    return (
+      <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
+        <Loader2 className="size-3.5 animate-spin" aria-hidden /> Checking the address…
+      </span>
+    );
+  const r = check.data;
+  if (check.error || !r)
+    return check.error ? (
+      <span className="mt-1 block text-xs text-muted-foreground">
+        Couldn't check the address right now.
+      </span>
+    ) : null;
+  return r.ok ? (
+    <span className="mt-1 flex items-center gap-1.5 text-xs text-success" role="status">
+      <CheckCircle2 className="size-3.5" aria-hidden />
+      Reachable ({r.status}, {r.ms} ms)
+      {r.final_url.replace(/\/$/, "") !== check.variables?.replace(/\/$/, "")
+        ? ` · redirects to ${r.final_url}`
+        : ""}
+    </span>
+  ) : (
+    <span
+      className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400"
+      role="status"
+    >
+      <AlertTriangle className="size-3.5" aria-hidden />
+      {r.error ?? `The address answered ${r.status}`}. You can still save it.
+      <button type="button" className="underline" onClick={onRetry}>
+        Check again
+      </button>
+    </span>
   );
 }

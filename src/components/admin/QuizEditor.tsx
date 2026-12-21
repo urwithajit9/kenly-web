@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, Save } from "lucide-react";
 import { CtaRules } from "./CtaRules";
+import { QuizArchive } from "./QuizArchive";
 import { ModuleToggles } from "./ModuleToggles";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { Button } from "@/components/ui/button";
@@ -256,6 +257,7 @@ export function QuizEditor() {
           Result-screen actions belong to Leads, which is off for this quiz.
         </p>
       )}
+      <QuizArchive quiz={quiz.data} />
     </>
   );
 }
