@@ -1276,7 +1276,47 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** A quiz's last 10 generation jobs, newest first (no Markdown) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GenerateJobList"];
+                    };
+                };
+                /** @description Not a member */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Quiz not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         put?: never;
         /** Draft questions for a quiz from a docs site (kenly-qgen) */
         post: {
@@ -1345,7 +1385,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Follow a generation job; the draft Markdown when done */
+        /** Follow a generation job: its steps while running, the draft Markdown when done */
         get: {
             parameters: {
                 query?: never;
@@ -1769,12 +1809,29 @@ export interface components {
             /** @enum {string} */
             status: "running" | "done" | "failed";
             url: string;
+            /** @enum {string} */
+            kind: "tool" | "domain";
             created_at: string;
+            finished_at: string | null;
+            progress: components["schemas"]["GenerateProgress"];
             markdown: string | null;
             report: {
                 [key: string]: unknown;
             } | null;
             error: string | null;
+        };
+        GenerateProgress: {
+            elapsed_s: number;
+            steps: components["schemas"]["GenerateStep"][];
+        } | null;
+        GenerateStep: {
+            key: string;
+            label: string;
+            /** @enum {string} */
+            state: "waiting" | "active" | "done";
+            done?: number;
+            total?: number | null;
+            note?: string;
         };
         GenerateBody: {
             /** Format: uri */
@@ -1800,6 +1857,11 @@ export interface components {
             ];
             /** @default [] */
             products: string[];
+            /** @default false */
+            fresh: boolean;
+        };
+        GenerateJobList: {
+            jobs: components["schemas"]["GenerateJob"][];
         };
         LeadExportItem: {
             email: string;

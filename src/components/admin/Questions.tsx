@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, Upload } from "lucide-react";
 import { GenerateFromDocs } from "./GenerateFromDocs";
+import type { Product } from "@/lib/repo";
 import { NearDuplicates } from "./NearDuplicates";
 import { QuestionRow } from "./QuestionRow";
 import { findNearDuplicates, type NearDuplicate } from "@/lib/similarity";
@@ -128,8 +129,10 @@ export function Questions({ compact = false }: { compact?: boolean }) {
           />
         </label>
         <GenerateFromDocs
-          quizId={quizId}
+          key={quizId}
+          quiz={{ id: quizId, title: quiz.data?.title ?? "", slug: quiz.data?.slug ?? "" }}
           defaultUrl={product.data?.target_url ?? ""}
+          productHosts={productHosts(product.data)}
           onImport={(md) => importText(md, "generated.md")}
         />
       </div>
@@ -206,4 +209,19 @@ export function Questions({ compact = false }: { compact?: boolean }) {
       </Button>
     </>
   );
+}
+
+/** The product's own sites: its domain, its address and the sites allowed to embed it. */
+function productHosts(p: Product | null | undefined): string[] {
+  if (!p) return [];
+  const out = new Set<string>();
+  if (p.domain) out.add(p.domain);
+  for (const u of [p.target_url, ...(p.allowed_origins ?? [])]) {
+    try {
+      if (u) out.add(new URL(u).hostname);
+    } catch {
+      /* not a URL */
+    }
+  }
+  return [...out];
 }

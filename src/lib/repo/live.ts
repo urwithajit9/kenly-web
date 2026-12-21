@@ -83,10 +83,19 @@ export const liveRepo: Repo = {
     return unwrap(
       api.POST("/v1/admin/quizzes/{id}/generate", {
         params: { path: { id: quizId } },
-        body: { subject: "", products: [], ...body },
+        body: { subject: "", products: [], fresh: false, ...body },
         ...bearer(await accessToken()),
       }),
     );
+  },
+  async listGenerations(quizId) {
+    const r = await unwrap(
+      api.GET("/v1/admin/quizzes/{id}/generate", {
+        params: { path: { id: quizId } },
+        ...bearer(await accessToken()),
+      }),
+    );
+    return r.jobs;
   },
   async getGeneration(jobId) {
     return unwrap(
