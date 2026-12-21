@@ -258,12 +258,17 @@ export interface HostStat {
 }
 
 export type GenerateJob = Schemas["GenerateJob"];
+export type DomainCheck = Schemas["DomainCheckResponse"];
+export type UrlCheck = Schemas["CheckUrlResult"];
+export type GenerateStep = Schemas["GenerateStep"];
 export interface GenerateRequest {
   url: string;
   kind: "tool" | "domain";
   subject?: string;
   counts: [number, number, number];
   products?: string[];
+  /** Read every page again instead of the generator's copy from the last 24 h. */
+  fresh?: boolean;
 }
 
 export interface Repo {
@@ -277,9 +282,16 @@ export interface Repo {
   /** Plan 7: draft questions for a quiz from a docs site (kenly-qgen on Modal), then follow the job. */
   startGeneration(quizId: string, body: GenerateRequest): Promise<GenerateJob>;
   getGeneration(jobId: string): Promise<GenerateJob>;
-  verifyDomain(
-    productId: string,
-  ): Promise<{ verified: boolean; method: string | null; token: string }>;
+  /** A quiz's last runs, newest first, without their Markdown. */
+  listGenerations(quizId: string): Promise<GenerateJob[]>;
+  /** Domain proof: checks DNS or the meta tag once; `recheck` looks again after it's verified. */
+  verifyDomain(productId: string, recheck?: boolean): Promise<DomainCheck>;
+  /** Setup's "is this address reachable?" check (server-side, public https only). */
+  checkUrl(tenantId: string, url: string): Promise<UrlCheck>;
+  archiveQuiz(quizId: string): Promise<void>;
+  /** Brings an archived quiz back as a draft; refused at the workspace's quiz limit. */
+  restoreQuiz(quizId: string): Promise<void>;
+  listArchivedQuizzes(tenantId: string): Promise<QuizSummary[]>;
 
   /** The quiz chosen in the switcher, or the oldest live one. */
   getQuiz(tenantId: string): Promise<Quiz | null>;

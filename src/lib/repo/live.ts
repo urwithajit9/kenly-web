@@ -83,10 +83,19 @@ export const liveRepo: Repo = {
     return unwrap(
       api.POST("/v1/admin/quizzes/{id}/generate", {
         params: { path: { id: quizId } },
-        body: { subject: "", products: [], ...body },
+        body: { subject: "", products: [], fresh: false, ...body },
         ...bearer(await accessToken()),
       }),
     );
+  },
+  async listGenerations(quizId) {
+    const r = await unwrap(
+      api.GET("/v1/admin/quizzes/{id}/generate", {
+        params: { path: { id: quizId } },
+        ...bearer(await accessToken()),
+      }),
+    );
+    return r.jobs;
   },
   async getGeneration(jobId) {
     return unwrap(
@@ -96,13 +105,37 @@ export const liveRepo: Repo = {
       }),
     );
   },
-  async verifyDomain(productId) {
+  async verifyDomain(productId, recheck = false) {
     return unwrap(
       api.POST("/v1/admin/products/{id}/verify-domain", {
-        params: { path: { id: productId } },
+        params: { path: { id: productId }, query: recheck ? { recheck: "1" } : {} },
         ...bearer(await accessToken()),
       }),
     );
+  },
+  async checkUrl(tenantId, url) {
+    return unwrap(
+      api.POST("/v1/admin/check-url", {
+        body: { tenant_id: tenantId, url },
+        ...bearer(await accessToken()),
+      }),
+    );
+  },
+  async archiveQuiz(quizId) {
+    check(await supabase().rpc("archive_quiz", { p_quiz: quizId }));
+  },
+  async restoreQuiz(quizId) {
+    check(await supabase().rpc("restore_quiz", { p_quiz: quizId }));
+  },
+  async listArchivedQuizzes(tenantId) {
+    return (check(
+      await supabase()
+        .from("quizzes")
+        .select("id, title, slug, status")
+        .eq("tenant_id", tenantId)
+        .eq("status", "archived")
+        .order("created_at"),
+    ) ?? []) as QuizSummary[];
   },
 
   async getQuiz(tenantId) {

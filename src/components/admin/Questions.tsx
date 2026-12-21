@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Plus, Upload } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { GenerateFromDocs } from "./GenerateFromDocs";
+import { ImportDialog } from "./ImportDialog";
+import type { Product } from "@/lib/repo";
 import { NearDuplicates } from "./NearDuplicates";
 import { QuestionRow } from "./QuestionRow";
 import { findNearDuplicates, type NearDuplicate } from "@/lib/similarity";
@@ -39,11 +41,28 @@ export function Questions({ compact = false }: { compact?: boolean }) {
   if (!quizId)
     return <p className="text-muted-foreground">Save your product and quiz in Setup first.</p>;
 
-  async function importFile(file?: File) {
-    if (!file) return;
-    await importText(await file.text(), file.name);
+  function clearReport() {
+    setReport({ notice: "", errors: [] });
   }
+  /** From the import dialog: the questions are already checked there. */
+  async function importChecked(qs: Parameters<typeof repo.upsertQuestions>[2]) {
+    clearReport();
+    const replacing = new Set(qs.map((q) => q.external_id).filter(Boolean));
+    const pool = (questions.data ?? [])
+      .filter((q) => q.status === "active" && !(q.external_id && replacing.has(q.external_id)))
+      .map((q) => q.question_text);
+    const r = await upsert.mutateAsync(qs);
+    setSimilar(
+      findNearDuplicates(
+        qs.map((q) => q.question_text),
+        pool,
+      ),
+    );
+    return r;
+  }
+  /** From Generate from docs: Markdown the person reviewed in the panel. */
   async function importText(text: string, name: string) {
+    clearReport();
     const parsed = parseUpload(text, detectFormat(name, text));
     const errors = parsed.errors.map((e) => (e.row ? `Row ${e.row}: ${e.message}` : e.message));
     if (!parsed.questions.length)
@@ -116,44 +135,42 @@ export function Questions({ compact = false }: { compact?: boolean }) {
           <Plus />
           Add question
         </Button>
-        <label className="flex tap cursor-pointer items-center gap-2 rounded-md border border-input px-3 text-sm">
-          <Upload className="size-4" aria-hidden />
-          Import JSON, CSV or Markdown
-          <input
-            aria-label="Import questions"
-            type="file"
-            accept=".json,.csv,.md,.markdown,application/json,text/csv,text/markdown"
-            className="max-w-44 text-xs"
-            onChange={(e) => void importFile(e.target.files?.[0])}
-          />
-        </label>
+        <ImportDialog
+          quizTitle={quiz.data?.title ?? "this quiz"}
+          pool={questions.data ?? []}
+          onOpen={clearReport}
+          onImport={importChecked}
+        />
         <GenerateFromDocs
-          quizId={quizId}
+          key={quizId}
+          quiz={{ id: quizId, title: quiz.data?.title ?? "", slug: quiz.data?.slug ?? "" }}
           defaultUrl={product.data?.target_url ?? ""}
+          productHosts={productHosts(product.data)}
           onImport={(md) => importText(md, "generated.md")}
+          onOpen={clearReport}
         />
       </div>
-      <p className="mb-4 text-xs text-muted-foreground">
-        Re-uploading a file with the same ids updates those questions instead of duplicating them.
-        Exact duplicates are rejected.
-      </p>
-      <div
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          void importFile(e.dataTransfer.files[0]);
-        }}
-      >
+      <div>
         <NearDuplicates items={similar} onDismiss={() => setSimilar([])} />
         {report.errors.length > 0 && (
-          <ul
+          <div
             role="alert"
-            className="mb-4 max-h-60 space-y-1 overflow-auto border-l-2 border-destructive bg-muted p-4 text-sm"
+            className="relative mb-4 border-l-2 border-destructive bg-muted p-4 pr-10 text-sm"
           >
-            {report.errors.map((e, i) => (
-              <li key={i}>{e}</li>
-            ))}
-          </ul>
+            <button
+              type="button"
+              aria-label="Dismiss"
+              className="absolute right-2 top-2 rounded p-1 text-muted-foreground hover:text-foreground"
+              onClick={clearReport}
+            >
+              <X className="size-4" />
+            </button>
+            <ul className="max-h-60 space-y-1 overflow-auto">
+              {report.errors.map((e, i) => (
+                <li key={i}>{e}</li>
+              ))}
+            </ul>
+          </div>
         )}
         <p role="status" className="mb-3 text-sm text-muted-foreground">
           {report.notice}
@@ -206,4 +223,19 @@ export function Questions({ compact = false }: { compact?: boolean }) {
       </Button>
     </>
   );
+}
+
+/** The product's own sites: its domain, its address and the sites allowed to embed it. */
+function productHosts(p: Product | null | undefined): string[] {
+  if (!p) return [];
+  const out = new Set<string>();
+  if (p.domain) out.add(p.domain);
+  for (const u of [p.target_url, ...(p.allowed_origins ?? [])]) {
+    try {
+      if (u) out.add(new URL(u).hostname);
+    } catch {
+      /* not a URL */
+    }
+  }
+  return [...out];
 }

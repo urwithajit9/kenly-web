@@ -13,6 +13,7 @@ import type {
   SponsorOffer,
   CtaRule,
   GenerateJob,
+  GenerateStep,
   HostPlacement,
   HostableQuiz,
   Lead,
@@ -31,6 +32,31 @@ const HOSTABLE: HostableQuiz[] = [
 ];
 let placements: HostPlacement[] = [];
 let demoJob: GenerateJob | null = null;
+
+/** A believable run, one step further on each poll. */
+function demoProgress(n: number): GenerateJob["progress"] {
+  const steps: [string, string][] = [
+    ["collect", "Read the docs"],
+    ["model", "Start the model"],
+    ["plan", "Plan topics"],
+    ["draft", "Write questions"],
+    ["verify", "Check questions"],
+  ];
+  return {
+    elapsed_s: n * 20,
+    steps: steps.map(([key, label], i) => {
+      const at = Math.min(n, 4);
+      const state = i < at ? "done" : i === at ? "active" : "waiting";
+      return {
+        key,
+        label,
+        state,
+        ...(key === "collect" ? { done: Math.min(12, 3 + n * 4), total: 12 } : {}),
+        ...(key === "verify" && state === "active" ? { done: 2, total: 8 } : {}),
+      } as GenerateStep;
+    }),
+  };
+}
 let demoPolls = 0;
 const uid = () => globalThis.crypto?.randomUUID?.() ?? `id-${Math.random().toString(36).slice(2)}`;
 const now = () => new Date().toISOString();
@@ -213,7 +239,10 @@ export const demoRepo: Repo = {
       id: "fc-demo",
       status: "running",
       url: body.url,
+      kind: body.kind,
       created_at: new Date().toISOString(),
+      finished_at: null,
+      progress: demoProgress(0),
       markdown: null,
       report: null,
       error: null,
@@ -221,11 +250,18 @@ export const demoRepo: Repo = {
     demoPolls = 0;
     return delay(demoJob);
   },
+  async listGenerations() {
+    return delay(demoJob ? [{ ...demoJob, markdown: null }] : []);
+  },
   async getGeneration() {
-    if (demoJob && ++demoPolls >= 2)
+    demoPolls++;
+    if (demoJob && demoPolls < 5) demoJob = { ...demoJob, progress: demoProgress(demoPolls) };
+    else if (demoJob)
       demoJob = {
         ...demoJob,
         status: "done",
+        progress: null,
+        finished_at: new Date().toISOString(),
         report: { drafted: 4, passed: 3 },
         markdown:
           "## [Beginner] demo-b01\nWhich file lists every variable a project needs, without real values?\n- [x] `.env.example`\n- [ ] `.env`\n- [ ] `.env.local`\n- [ ] `.gitignore`\n> Explanation: The example file is committed and documents the names; the real values stay in the ignored .env.\n> Topics: env\n",
@@ -233,8 +269,31 @@ export const demoRepo: Repo = {
     return delay(demoJob!);
   },
   async verifyDomain() {
-    return { verified: false, method: null, token: state.product?.domain_token ?? "" };
+    return {
+      verified: false,
+      method: null,
+      token: state.product?.domain_token ?? "",
+      verified_at: null,
+      found_now: null,
+    };
   },
+  async checkUrl(_tenantId, url) {
+    const ok = /^https:\/\/[^/]+\.[^/]+/.test(url);
+    return delay({
+      ok,
+      status: ok ? 200 : null,
+      final_url: url,
+      ms: 120,
+      error: ok ? null : "Use a public https:// address",
+    });
+  },
+  async archiveQuiz() {
+    throw new Error("The demo workspace keeps its one quiz.");
+  },
+  async restoreQuiz() {
+    throw new Error("The demo workspace keeps its one quiz.");
+  },
+  listArchivedQuizzes: async () => delay([]),
   getQuiz: () => delay(state.quiz),
   listQuizzes: async () =>
     delay(

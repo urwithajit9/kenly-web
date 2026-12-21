@@ -1,39 +1,107 @@
 import { useEffect, useRef, useState } from "react";
-import { Sparkles, Square } from "lucide-react";
+import { AlertTriangle, Sparkles, Square } from "lucide-react";
+import { GenerateSteps } from "./GenerateSteps";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { resumable, siteMismatch } from "@/lib/generate";
 import { repo, type GenerateJob } from "@/lib/repo";
 import { errorText } from "@/lib/use-repo";
 
-const POLL_MS = 15_000;
+const POLL_MS = 5_000;
 
 /**
  * Plan 7 phase B: draft questions from a docs site. kenly-qgen reads the site, drafts questions with
  * their source, and checks each one; the drafts come back here as editable Markdown. Nothing is added
  * to the bank until the person has read them and clicks Import.
+ *
+ * A run belongs to the quiz chosen in the Quiz menu, so the panel names that quiz, warns when the
+ * address looks unrelated, and lists the quiz's recent runs: a reload or a quiz switch never loses one.
  */
 export function GenerateFromDocs({
-  quizId,
+  quiz,
   defaultUrl,
+  productHosts,
   onImport,
+  onOpen,
 }: {
-  quizId: string;
+  quiz: { id: string; title: string; slug: string };
   defaultUrl: string;
+  productHosts: string[];
   onImport: (markdown: string) => Promise<void>;
+  /** Called when the panel opens, so the page can clear messages from other actions. */
+  onOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState(defaultUrl);
   const [kind, setKind] = useState<"tool" | "domain">("tool");
   const [counts, setCounts] = useState<[number, number, number]>([5, 8, 10]);
+  const [fresh, setFresh] = useState(false);
   const [job, setJob] = useState<GenerateJob | null>(null);
+  const [recent, setRecent] = useState<GenerateJob[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
   const timer = useRef<number | undefined>(undefined);
+  const clock = useRef<number | undefined>(undefined);
 
-  useEffect(() => () => window.clearInterval(timer.current), []);
+  useEffect(
+    () => () => {
+      window.clearInterval(timer.current);
+      window.clearInterval(clock.current);
+    },
+    [],
+  );
   useEffect(() => setUrl((u) => u || defaultUrl), [defaultUrl]);
+
+  // On load: the quiz's recent runs, and pick up one that is still going (after a reload, say).
+  useEffect(() => {
+    let live = true;
+    repo
+      .listGenerations(quiz.id)
+      .then((jobs) => {
+        if (!live) return;
+        setRecent(jobs);
+        const going = resumable(jobs);
+        if (going) {
+          setOpen(true);
+          show(going);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quiz.id]);
+
+  function tickClock(j: GenerateJob) {
+    window.clearInterval(clock.current);
+    const base = new Date(j.created_at).getTime();
+    const tick = () => setElapsed((Date.now() - base) / 1000);
+    tick();
+    if (j.status === "running") clock.current = window.setInterval(tick, 1000);
+  }
+
+  function show(j: GenerateJob) {
+    setJob(j);
+    setError("");
+    tickClock(j);
+    if (j.status === "running") follow(j.id);
+    else if (j.markdown) setDraft(j.markdown);
+    else if (j.status === "done") void open_(j.id);
+  }
+
+  async function open_(id: string) {
+    try {
+      const j = await repo.getGeneration(id);
+      setJob(j);
+      if (j.markdown) setDraft(j.markdown);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
 
   function follow(id: string) {
     window.clearInterval(timer.current);
@@ -43,13 +111,16 @@ export function GenerateFromDocs({
         setJob(j);
         if (j.status !== "running") {
           window.clearInterval(timer.current);
+          window.clearInterval(clock.current);
           if (j.markdown) setDraft(j.markdown);
+          setRecent((r) => [j, ...r.filter((x) => x.id !== j.id)]);
         }
       } catch (e) {
         window.clearInterval(timer.current);
         setError(errorText(e));
       }
     };
+    void tick();
     timer.current = window.setInterval(tick, POLL_MS);
   }
 
@@ -57,10 +128,10 @@ export function GenerateFromDocs({
     setError("");
     setBusy(true);
     try {
-      const j = await repo.startGeneration(quizId, { url: url.trim(), kind, counts });
-      setJob(j);
+      const j = await repo.startGeneration(quiz.id, { url: url.trim(), kind, counts, fresh });
       setDraft("");
-      follow(j.id);
+      setRecent((r) => [j, ...r]);
+      show(j);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -80,25 +151,40 @@ export function GenerateFromDocs({
     }
   }
 
+  function back() {
+    window.clearInterval(timer.current);
+    window.clearInterval(clock.current);
+    setJob(null);
+    setDraft("");
+  }
+
   if (!open)
     return (
-      <Button variant="outline" onClick={() => setOpen(true)}>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setOpen(true);
+          onOpen?.();
+        }}
+      >
         <Sparkles /> Generate from docs
       </Button>
     );
 
+  const warning = siteMismatch(url.trim(), quiz, productHosts);
   const passed = (job?.report as { passed?: number; drafted?: number } | null) ?? null;
   return (
     <section className="mb-6 w-full rounded-lg border border-border p-4" aria-labelledby="gen-h">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id="gen-h" className="font-semibold">
-            Generate from docs
+            Generate from docs{" "}
+            <span className="font-normal text-muted-foreground">for {quiz.title}</span>
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             Reads your docs site, drafts questions with a link to the section each comes from, and
-            checks every one (the quote is on the page, a second reading agrees on the answer, no
-            repeats). You review and edit the drafts before anything is added.
+            checks every one: the quote is on the page and states the answer, a second reading
+            agrees, no repeats. You review and edit the drafts before anything is added.
           </p>
         </div>
         <Button variant="ghost" size="icon" aria-label="Close" onClick={() => setOpen(false)}>
@@ -118,6 +204,15 @@ export function GenerateFromDocs({
               placeholder="https://docs.example.com"
             />
           </label>
+          {warning && (
+            <p
+              className="flex items-start gap-2 text-sm text-amber-600 dark:text-amber-400"
+              role="alert"
+            >
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {warning}
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-4">
             <label className="block text-sm">
               Kind
@@ -148,26 +243,64 @@ export function GenerateFromDocs({
               </label>
             ))}
           </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
+            Fetch a fresh copy of the site
+            <span className="text-xs text-muted-foreground">
+              (otherwise pages unchanged since a run in the last 24 h are reused)
+            </span>
+          </label>
           <Button onClick={start} disabled={busy || !url.startsWith("https://")}>
-            <Sparkles /> Start
+            <Sparkles /> Start for {quiz.title}
           </Button>
           <p className="text-xs text-muted-foreground">
-            Up to 5 runs a day. A run takes about 5 minutes.
+            Up to 5 runs a day. A run usually takes 5–15 minutes; the first of the day is the
+            slowest.
           </p>
+          {recent.length > 0 && (
+            <div className="border-t border-border pt-3">
+              <h3 className="mb-2 text-sm font-medium">Recent runs</h3>
+              <ul className="space-y-1 text-sm">
+                {recent.slice(0, 5).map((r) => {
+                  const rep = (r.report as { passed?: number; drafted?: number } | null) ?? null;
+                  return (
+                    <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-muted-foreground">
+                        {new Date(r.created_at).toLocaleString()} ·{" "}
+                        <span className="font-mono">{r.url.replace(/^https:\/\//, "")}</span> ·{" "}
+                        {r.status === "running"
+                          ? "running"
+                          : r.status === "failed"
+                            ? "failed"
+                            : `${rep?.passed ?? "?"} of ${rep?.drafted ?? "?"} kept`}
+                      </span>
+                      {r.status !== "failed" && (
+                        <Button variant="ghost" size="sm" onClick={() => show(r)}>
+                          {r.status === "running" ? "Follow" : "Open"}
+                        </Button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </div>
       )}
 
       {job?.status === "running" && (
-        <p className="mt-4 text-sm" role="status">
-          Reading {job.url} and drafting… This page checks every 15 seconds; you can leave and come
-          back.
-        </p>
+        <>
+          <GenerateSteps job={job} elapsed={elapsed} />
+          <Button variant="ghost" size="sm" className="mt-2" onClick={back}>
+            Back
+          </Button>
+        </>
       )}
       {job?.status === "failed" && (
         <p className="mt-4 text-sm text-destructive" role="alert">
           The run failed: {job.error ?? "unknown error"}.{" "}
-          <button className="underline" onClick={() => setJob(null)}>
-            Try again
+          <button className="underline" onClick={back}>
+            Back
           </button>
         </p>
       )}
@@ -176,7 +309,7 @@ export function GenerateFromDocs({
           <p className="text-sm" role="status">
             {passed?.passed ?? "Some"} draft{passed?.passed === 1 ? "" : "s"} passed the checks
             {passed?.drafted ? ` (of ${passed.drafted})` : ""}. Read each one against its link, fix
-            or delete what is wrong, then import.
+            or delete what is wrong, then import into {quiz.title}.
           </p>
           <Textarea
             aria-label="Draft questions (Markdown)"
@@ -188,8 +321,8 @@ export function GenerateFromDocs({
             <Button onClick={importDraft} disabled={busy || !draft.trim()}>
               Import reviewed questions
             </Button>
-            <Button variant="ghost" onClick={() => (setJob(null), setDraft(""))}>
-              Discard
+            <Button variant="ghost" onClick={back}>
+              Back
             </Button>
           </div>
         </div>
