@@ -64,10 +64,18 @@ export function SetupWizard() {
     },
   });
 
+  // Load saved values on first load and when switching quiz, but never over unsaved edits: other
+  // actions on this page (Check again, Save) reload the product and must not wipe what you typed.
+  const loadedFor = useRef<string | null>(null);
+  const loadedValues = useRef("");
   useEffect(() => {
     if (!product.isFetched || !quiz.isFetched) return;
     const p = product.data;
     const q = quiz.data;
+    const key = `${p?.id ?? ""}:${q?.id ?? ""}`;
+    const edited = JSON.stringify(form.getValues()) !== loadedValues.current;
+    if (loadedFor.current === key && edited) return;
+    loadedFor.current = key;
     form.reset({
       name: p?.name ?? "",
       target_url: p?.target_url ?? "",
@@ -77,25 +85,31 @@ export function SetupWizard() {
       quiz_title: q?.title ?? "",
       quiz_slug: q?.slug ?? "",
     });
+    loadedValues.current = JSON.stringify(form.getValues());
   }, [product.isFetched, quiz.isFetched, product.data, quiz.data, form]);
 
-  // The quiz address follows the title until someone edits the address by hand.
-  const slugEdited = useRef(false);
+  // The quiz address follows the title while it is empty or still the old title's address. An address
+  // someone typed that differs is theirs and stays. No hidden "edited" flag: what you see decides.
   const title = form.watch("quiz_title");
   const slug = form.watch("quiz_slug");
   const colour = form.watch("brand_color");
+  const prevTitle = useRef<string | null>(null);
   useEffect(() => {
-    if (!quiz.isFetched) return;
-    const q = quiz.data;
-    // An existing quiz whose address isn't its title's slug was named by hand: leave it alone.
-    slugEdited.current = !!q?.slug && q.slug !== slugify(q.title);
-  }, [quiz.isFetched, quiz.data]);
-  useEffect(() => {
-    if (slugEdited.current) return;
+    const before = prevTitle.current;
+    prevTitle.current = title ?? "";
+    const current = form.getValues("quiz_slug") ?? "";
+    const follows = !current || (before !== null && current === slugify(before));
     const next = slugify(title ?? "");
-    if (next && next !== form.getValues("quiz_slug"))
-      form.setValue("quiz_slug", next, { shouldValidate: true });
-  }, [title, form]);
+    if (follows && next && next !== current)
+      form.setValue("quiz_slug", next, { shouldValidate: true, shouldDirty: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title]);
+  // Never leave it empty: an empty address can't be saved.
+  const fillSlug = () => {
+    if (form.getValues("quiz_slug")) return;
+    const next = slugify(form.getValues("quiz_title") ?? "");
+    if (next) form.setValue("quiz_slug", next, { shouldValidate: true, shouldDirty: true });
+  };
 
   const urlCheck = useAction((url: string) => repo.checkUrl(tenantId, url));
   const lastChecked = useRef("");
@@ -168,10 +182,13 @@ export function SetupWizard() {
 
       {step === 0 && (
         <form
-          onSubmit={form.handleSubmit(async (v) => {
-            await save.mutateAsync(v);
-            setStep(1);
-          })}
+          onSubmit={(e) => {
+            fillSlug();
+            return form.handleSubmit(async (v) => {
+              await save.mutateAsync(v);
+              setStep(1);
+            })(e);
+          }}
           className="max-w-3xl space-y-6"
         >
           <div className="grid gap-5 sm:grid-cols-2">
@@ -179,10 +196,12 @@ export function SetupWizard() {
               const reg = form.register(
                 key,
                 key === "quiz_slug"
-                  ? { onChange: () => (slugEdited.current = true) }
+                  ? { onBlur: fillSlug } // left empty: take the title's address again
                   : key === "target_url"
                     ? { onBlur: checkUrl }
-                    : undefined,
+                    : key === "quiz_title"
+                      ? { onBlur: fillSlug }
+                      : undefined,
               );
               return (
                 <label key={key} className="block text-sm">
