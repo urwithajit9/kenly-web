@@ -4,11 +4,13 @@ import { GenerateSteps } from "./GenerateSteps";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { resumable, siteMismatch } from "@/lib/generate";
+import { QUIET_FAILURES, resumable, runSummary, siteMismatch } from "@/lib/generate";
 import { repo, type GenerateJob } from "@/lib/repo";
 import { errorText } from "@/lib/use-repo";
 
 const POLL_MS = 5_000;
+/** While a run is going and the form is showing, Recent runs refreshes this often (the API asks Modal). */
+const LIST_MS = 20_000;
 
 /**
  * Plan 7 phase B: draft questions from a docs site. kenly-qgen reads the site, drafts questions with
@@ -43,6 +45,7 @@ export function GenerateFromDocs({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [lostTouch, setLostTouch] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const clock = useRef<number | undefined>(undefined);
 
@@ -76,6 +79,19 @@ export function GenerateFromDocs({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quiz.id]);
 
+  // Recent runs refresh themselves while one of them is still running.
+  const anyRunning = recent.some((r) => r.status === "running");
+  useEffect(() => {
+    if (!open || job || !anyRunning) return;
+    const id = window.setInterval(() => {
+      repo
+        .listGenerations(quiz.id)
+        .then(setRecent)
+        .catch(() => undefined);
+    }, LIST_MS);
+    return () => window.clearInterval(id);
+  }, [open, job, anyRunning, quiz.id]);
+
   function tickClock(j: GenerateJob) {
     window.clearInterval(clock.current);
     const base = new Date(j.created_at).getTime();
@@ -105,9 +121,12 @@ export function GenerateFromDocs({
 
   function follow(id: string) {
     window.clearInterval(timer.current);
+    let misses = 0;
     const tick = async () => {
       try {
         const j = await repo.getGeneration(id);
+        misses = 0;
+        setLostTouch(false);
         setJob(j);
         if (j.status !== "running") {
           window.clearInterval(timer.current);
@@ -116,8 +135,14 @@ export function GenerateFromDocs({
           setRecent((r) => [j, ...r.filter((x) => x.id !== j.id)]);
         }
       } catch (e) {
-        window.clearInterval(timer.current);
-        setError(errorText(e));
+        // A single failed check is usually a network blip, and the run on Modal carries on regardless:
+        // keep checking, and only say something after a few misses in a row.
+        misses += 1;
+        if (misses >= QUIET_FAILURES) setLostTouch(true);
+        if (misses >= QUIET_FAILURES * 4) {
+          window.clearInterval(timer.current);
+          setError(`${errorText(e)} The run continues; it will be listed under Recent runs.`);
+        }
       }
     };
     void tick();
@@ -154,8 +179,13 @@ export function GenerateFromDocs({
   function back() {
     window.clearInterval(timer.current);
     window.clearInterval(clock.current);
+    setLostTouch(false);
     setJob(null);
     setDraft("");
+    repo
+      .listGenerations(quiz.id)
+      .then(setRecent)
+      .catch(() => undefined);
   }
 
   if (!open)
@@ -172,7 +202,8 @@ export function GenerateFromDocs({
     );
 
   const warning = siteMismatch(url.trim(), quiz, productHosts);
-  const passed = (job?.report as { passed?: number; drafted?: number } | null) ?? null;
+  const summary = runSummary(job?.report);
+  const runningNow = recent.find((r) => r.status === "running");
   return (
     <section className="mb-6 w-full rounded-lg border border-border p-4" aria-labelledby="gen-h">
       <div className="flex items-start justify-between gap-3">
@@ -250,9 +281,19 @@ export function GenerateFromDocs({
               (otherwise pages unchanged since a run in the last 24 h are reused)
             </span>
           </label>
-          <Button onClick={start} disabled={busy || !url.startsWith("https://")}>
+          <Button onClick={start} disabled={busy || !!runningNow || !url.startsWith("https://")}>
             <Sparkles /> Start for {quiz.title}
           </Button>
+          {runningNow && (
+            <p className="text-sm text-muted-foreground" role="status">
+              A run for this quiz is still going ({runningNow.url.replace(/^https:\/\//, "")}). Runs
+              share one model, so a second would slow both down: wait for it, or{" "}
+              <button className="underline" onClick={() => show(runningNow)}>
+                follow it
+              </button>
+              .
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             Up to 5 runs a day. A run usually takes 5–15 minutes; the first of the day is the
             slowest.
@@ -262,7 +303,7 @@ export function GenerateFromDocs({
               <h3 className="mb-2 text-sm font-medium">Recent runs</h3>
               <ul className="space-y-1 text-sm">
                 {recent.slice(0, 5).map((r) => {
-                  const rep = (r.report as { passed?: number; drafted?: number } | null) ?? null;
+                  const rep = runSummary(r.report);
                   return (
                     <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-muted-foreground">
@@ -271,8 +312,14 @@ export function GenerateFromDocs({
                         {r.status === "running"
                           ? "running"
                           : r.status === "failed"
-                            ? "failed"
-                            : `${rep?.passed ?? "?"} of ${rep?.drafted ?? "?"} kept`}
+                            ? `failed${r.error ? `: ${r.error}` : ""}`
+                            : `${rep.passed ?? "?"} of ${rep.drafted ?? "?"} kept`}
+                        {r.status === "done" &&
+                          rep.minutes !== null &&
+                          ` · took ${rep.minutes} min`}
+                        {r.status === "done" && rep.passed === 0 && rep.reasons && (
+                          <span className="block text-xs">Rejected: {rep.reasons}</span>
+                        )}
                       </span>
                       {r.status !== "failed" && (
                         <Button variant="ghost" size="sm" onClick={() => show(r)}>
@@ -291,6 +338,11 @@ export function GenerateFromDocs({
       {job?.status === "running" && (
         <>
           <GenerateSteps job={job} elapsed={elapsed} />
+          {lostTouch && (
+            <p className="mt-2 text-xs text-muted-foreground" role="status">
+              Can't reach Kenly at the moment; still trying. The run itself carries on.
+            </p>
+          )}
           <Button variant="ghost" size="sm" className="mt-2" onClick={back}>
             Back
           </Button>
@@ -307,20 +359,43 @@ export function GenerateFromDocs({
       {job?.status === "done" && (
         <div className="mt-4 space-y-3">
           <p className="text-sm" role="status">
-            {passed?.passed ?? "Some"} draft{passed?.passed === 1 ? "" : "s"} passed the checks
-            {passed?.drafted ? ` (of ${passed.drafted})` : ""}. Read each one against its link, fix
-            or delete what is wrong, then import into {quiz.title}.
+            {summary.passed ?? "Some"} draft{summary.passed === 1 ? "" : "s"} passed the checks
+            {summary.drafted ? ` (of ${summary.drafted})` : ""}
+            {summary.minutes !== null ? `, in ${summary.minutes} min` : ""}.{" "}
+            {summary.passed === 0
+              ? "Nothing to import from this run."
+              : `Read each one against its link, fix or delete what is wrong, then import into ${quiz.title}.`}
           </p>
-          <Textarea
-            aria-label="Draft questions (Markdown)"
-            className="min-h-[360px] font-mono text-xs"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-          />
+          {summary.reasons && (
+            <p className="text-xs text-muted-foreground">Rejected: {summary.reasons}.</p>
+          )}
+          {summary.stopped && (
+            <p className="text-xs text-muted-foreground">Stopped early: {summary.stopped}.</p>
+          )}
+          {summary.warnings.map((w) => (
+            <p
+              key={w}
+              className="flex items-start gap-2 text-sm text-amber-600 dark:text-amber-400"
+              role="alert"
+            >
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {w}
+            </p>
+          ))}
+          {summary.passed !== 0 && (
+            <Textarea
+              aria-label="Draft questions (Markdown)"
+              className="min-h-[360px] font-mono text-xs"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+          )}
           <div className="flex gap-2">
-            <Button onClick={importDraft} disabled={busy || !draft.trim()}>
-              Import reviewed questions
-            </Button>
+            {summary.passed !== 0 && (
+              <Button onClick={importDraft} disabled={busy || !draft.trim()}>
+                Import reviewed questions
+              </Button>
+            )}
             <Button variant="ghost" onClick={back}>
               Back
             </Button>

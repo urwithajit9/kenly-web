@@ -42,3 +42,31 @@ describe("Generate from docs helpers", () => {
     expect(resumable([job("done", 1)], now)).toBeNull();
   });
 });
+
+import { runSummary } from "@/lib/generate";
+
+describe("run summary", () => {
+  it("says why drafts failed, most common first, and how long the run took", () => {
+    const s = runSummary({
+      passed: 0,
+      drafted: 485,
+      failures_by_check: { format: 3, excerpt: 485, literal: 71, duplicate: 14, rivals: 0 },
+      warnings: ["Only 1 page(s) found at https://evnx.dev."],
+      stopped: "the last round kept nothing, so no top-up was tried",
+      timings: { collect_s: 4.6, plan_s: 37.8, draft_0_s: 66.3, verify_0_s: 0.4 },
+    });
+    expect(s.reasons).toBe(
+      "quote not on the page 485 · answer's names not in the quote 71 · repeats a question 14 · badly formed 3",
+    );
+    expect(s.warnings).toHaveLength(1);
+    expect(s.stopped).toMatch(/kept nothing/);
+    expect(s.minutes).toBe(2);
+    expect(runSummary({ timings: { total_s: 780 } }).minutes).toBe(13);
+    expect(runSummary(null)).toMatchObject({
+      passed: null,
+      reasons: "",
+      warnings: [],
+      minutes: null,
+    });
+  });
+});
